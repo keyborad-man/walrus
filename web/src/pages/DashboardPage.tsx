@@ -40,6 +40,7 @@ import { DSTClockDial, ShardStateBadge } from '@/components/StatusBadge'
 import { ImportClusterDialog } from '@/components/ImportClusterDialog'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { QueryErrorCard } from '@/components/QueryErrorCard'
+import { CharacterAvatar } from '@/components/CharacterAvatar'
 import type { ClusterSummary, HostMetrics, ShardStatus, SteamStatus } from '@/types/api'
 
 type ClusterFilter = 'all' | 'running' | 'stopped'
@@ -1395,8 +1396,9 @@ function PlayerList({
           {shown.map((p) => (
             <li
               key={p.ku_id || p.name}
-              className="inline-flex max-w-full items-center gap-1 rounded-md bg-[var(--surface-elevated)] px-2 py-1 text-[13px]"
+              className="inline-flex max-w-full items-center gap-1 rounded-md bg-[var(--surface-elevated)] py-1 pl-1 pr-2 text-[13px]"
             >
+              <CharacterAvatar prefab={p.prefab} name={p.name} className="mr-0.5 h-6 w-6 text-[10px]" />
               <span className="truncate text-foreground">{p.name}</span>
               {p.prefab && formatCharacterName(p.prefab, isEn) !== p.name && (
                 <>

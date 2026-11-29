@@ -36,6 +36,25 @@ export function formatCharacterName(prefab: string, isEn: boolean): string {
   return prefab.charAt(0).toUpperCase() + prefab.slice(1)
 }
 
+const CHARACTER_AVATARS = new Set([
+  'wilson', 'willow', 'wolfgang', 'wendy', 'wx78', 'wickerbottom', 'woodie', 'wes', 'waxwell', 'wathgrithr',
+  'webber', 'winona', 'warly', 'wortox', 'wormwood', 'wurt', 'walter', 'wanda', 'wonkey',
+])
+
+const CHARACTER_AVATAR_ALIASES: Record<string, string> = {
+  'wx-78': 'wx78',
+  maxwell: 'waxwell',
+  wigfrid: 'wathgrithr',
+}
+
+/** In-game portrait of the character; mod characters get the game's generic mod portrait, an empty prefab gets null. */
+export function getCharacterAvatar(prefab: string): string | null {
+  const raw = prefab.trim().toLowerCase()
+  if (!raw) return null
+  const key = CHARACTER_AVATAR_ALIASES[raw] ?? raw
+  return `/character-avatars/${CHARACTER_AVATARS.has(key) ? key : 'mod'}.png`
+}
+
 const AUDIT_ACTION_MAP: Record<string, { zh: string; en: string }> = {
   'auth.setup': { zh: '初始化管理员', en: 'Initial Setup' },
   'auth.login': { zh: '账号登录', en: 'Sign In' },

@@ -41,6 +41,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { DSTClockHeroDial, ShardStateBadge } from '@/components/StatusBadge'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { QueryErrorCard } from '@/components/QueryErrorCard'
+import { CharacterAvatar } from '@/components/CharacterAvatar'
 import type { ShardStatus } from '@/types/api'
 
 export function ClusterOverviewPage() {
@@ -624,9 +625,7 @@ export function ClusterOverviewPage() {
                     className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-2 text-[13px]"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="h-7 w-7 shrink-0 rounded-full bg-[var(--surface-hover)] text-foreground flex items-center justify-center text-[11px] font-semibold uppercase">
-                        {p.name.slice(0, 1)}
-                      </div>
+                      <CharacterAvatar prefab={p.prefab} name={p.name} />
                       <div className="min-w-0">
                         <div className="font-medium leading-tight truncate">{p.name}</div>
                         <div className="flex items-center gap-1 text-[11.5px] font-mono text-muted-foreground">

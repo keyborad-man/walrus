@@ -33,6 +33,7 @@ import { StickySaveBar } from '@/components/StickySaveBar'
 import { QueryErrorCard } from '@/components/QueryErrorCard'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { PageHeader } from '@/components/PageHeader'
+import { CharacterAvatar } from '@/components/CharacterAvatar'
 import type { OnlinePlayer } from '@/types/api'
 
 type ListKind = 'adminlist' | 'whitelist' | 'blocklist'
@@ -323,11 +324,14 @@ export function ClusterPlayersPage() {
                 {onlinePlayers.map((p) => (
                   <div key={p.ku_id} className="py-3.5 first:pt-0 last:pb-0 space-y-3">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="font-semibold text-sm truncate">{p.name}</div>
-                        <div className="flex items-center gap-1 mt-0.5">
-                          <span className="font-mono text-xs text-muted-foreground truncate">{p.ku_id}</span>
-                          <CopyButton value={p.ku_id} />
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <CharacterAvatar prefab={p.prefab} name={p.name} className="h-9 w-9" />
+                        <div className="min-w-0">
+                          <div className="font-semibold text-sm truncate">{p.name}</div>
+                          <div className="flex items-center gap-1 mt-0.5">
+                            <span className="font-mono text-xs text-muted-foreground truncate">{p.ku_id}</span>
+                            <CopyButton value={p.ku_id} />
+                          </div>
                         </div>
                       </div>
                       <Badge variant="secondary" className="tabular-nums shrink-0">
@@ -360,7 +364,12 @@ export function ClusterPlayersPage() {
                   <tbody className="divide-y divide-border">
                     {onlinePlayers.map((p) => (
                       <tr key={p.ku_id} className="hover:bg-secondary/30">
-                        <td className="py-2.5 pr-4 font-medium">{p.name}</td>
+                        <td className="py-2.5 pr-4 font-medium">
+                          <div className="flex items-center gap-2.5">
+                            <CharacterAvatar prefab={p.prefab} name={p.name} />
+                            <span>{p.name}</span>
+                          </div>
+                        </td>
                         <td className="py-2.5 pr-4">
                           <div className="inline-flex items-center gap-1">
                             <span className="font-mono text-xs text-muted-foreground">{p.ku_id}</span>
