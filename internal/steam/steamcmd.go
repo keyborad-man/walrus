@@ -55,6 +55,8 @@ type Status struct {
 	LastUpdatedAt *time.Time `json:"last_updated_at,omitempty"`
 	SteamCMDReady bool       `json:"steamcmd_ready"`
 	RuntimeMode   string     `json:"runtime_mode"`
+	// DownloadProgress is set while SteamCMD downloads Workshop mods.
+	DownloadProgress *DownloadProgress `json:"download_progress,omitempty"`
 }
 
 type LogLine struct {
@@ -82,6 +84,10 @@ type Manager struct {
 	lastUpdatedAt *time.Time
 	logs          []LogLine
 	subs          map[uint64]chan LogLine
+	workshop      *WorkshopClient
+	dlIDs         []string
+	dlSizes       map[string]int64
+	dlProgress    *DownloadProgress
 	seq           atomic.Int64
 	subSeq        atomic.Uint64
 }
@@ -276,6 +282,8 @@ func (m *Manager) Status(branch string) Status {
 		LastUpdatedAt: m.lastUpdatedAt,
 		SteamCMDReady: scErr == nil || m.runtimeMode == "mock",
 		RuntimeMode:   m.runtimeMode,
+
+		DownloadProgress: m.downloadProgressSnapshot(),
 	}
 }
 
@@ -516,6 +524,8 @@ func (m *Manager) DownloadWorkshopMod(ctx context.Context, workshopID string) (s
 	staging := filepath.Join(m.steamCMDDir, "workshop_cache")
 	args := buildWorkshopDownloadArgs(staging, []string{workshopID})
 	m.publish(fmt.Sprintf("[walrus] Downloading Workshop mod %s via SteamCMD...", workshopID))
+	stopProgress := m.trackDownloadProgress(taskCtx, staging, []string{workshopID})
+	defer stopProgress()
 	err := m.runWithMissingConfigRetry(func() (bool, error) {
 		return m.execSteamCMD(taskCtx, args)
 	})
@@ -624,6 +634,8 @@ func (m *Manager) DownloadWorkshopMods(ctx context.Context, workshopIDs []string
 	staging := filepath.Join(m.steamCMDDir, "workshop_cache")
 	args := buildWorkshopDownloadArgs(staging, cleanIDs)
 	notify(fmt.Sprintf("[walrus] Downloading %d Workshop mod(s) via SteamCMD: %s", len(cleanIDs), strings.Join(cleanIDs, ", ")))
+	stopProgress := m.trackDownloadProgress(taskCtx, staging, cleanIDs)
+	defer stopProgress()
 
 	cmdErr := m.runWithMissingConfigRetry(func() (bool, error) {
 		return m.execSteamCMD(taskCtx, args)
@@ -736,6 +748,7 @@ func (m *Manager) execSteamCMD(ctx context.Context, args []string) (bool, error)
 			if strings.Contains(strings.ToLower(clean), "missing configuration") {
 				missingConfig.Store(true)
 			}
+			m.observeDownloadLine(clean)
 			m.publish(clean)
 		}
 	}

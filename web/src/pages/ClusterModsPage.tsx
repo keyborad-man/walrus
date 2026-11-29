@@ -8,6 +8,7 @@ import {
   Code2,
   Download,
   FolderArchive,
+  Loader2,
   Mountain,
   Package,
   Plus,
@@ -23,7 +24,7 @@ import {
   Upload,
 } from 'lucide-react'
 import { api } from '@/lib/api'
-import { cn } from '@/lib/utils'
+import { cn, formatBytes } from '@/lib/utils'
 import { useAuth } from '@/hooks/useAuth'
 import { useRegisterUnsaved } from '@/hooks/useUnsavedGuard'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -106,6 +107,38 @@ function FavoriteToggle({
     </Button>
   )
 }
+
+// Body of the loading toast shown while SteamCMD downloads mods. It polls the backend's
+// download progress for as long as the toast is up.
+function DownloadToast({ name }: { name: string }) {
+  const { t } = useTranslation()
+  const { data } = useQuery({ queryKey: ['steam-status'], queryFn: api.steamStatus, refetchInterval: 1000 })
+  const p = data?.status.download_progress
+  const percent = p && p.total_bytes > 0 ? Math.min(100, Math.floor((p.downloaded_bytes / p.total_bytes) * 100)) : null
+  const parts: string[] = []
+  if (p && p.count > 1 && p.index > 0) parts.push(t('mods.downloadItemIndex', { index: p.index, count: p.count }))
+  if (p && percent !== null) parts.push(`${percent}% · ${formatBytes(p.downloaded_bytes)} / ${formatBytes(p.total_bytes)}`)
+  else if (p && p.downloaded_bytes > 0) parts.push(formatBytes(p.downloaded_bytes))
+  return (
+    <div className="w-full space-y-1.5">
+      <p>{t('mods.toastDownloading', { name })}</p>
+      {percent !== null && (
+        <div
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={percent}
+          className="h-1.5 w-full overflow-hidden rounded-full bg-secondary"
+        >
+          <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${percent}%` }} />
+        </div>
+      )}
+      {parts.length > 0 && <p className="text-xs text-muted-foreground tabular-nums">{parts.join(' · ')}</p>}
+    </div>
+  )
+}
+
+const startDownloadToast = (name: string) => toast.loading(<DownloadToast name={name} />)
 
 export function ClusterModsPage() {
   const { id = '' } = useParams<{ id: string }>()
@@ -251,21 +284,24 @@ export function ClusterModsPage() {
     onError: (err: Error) => toast.error(err.message),
   })
 
+  // Adding a Workshop mod waits for SteamCMD to finish downloading it, which can take minutes,
+  // so a loading toast stays up until the request settles and is then replaced by the result.
   const addWorkshopMut = useMutation({
-    mutationFn: (vars: { input: string; is_collection: boolean }) =>
+    mutationFn: (vars: { input: string; is_collection: boolean; label: string }) =>
       api.addWorkshopMod(id, {
         shard: modSync ? 'master' : shard,
         input: vars.input,
         is_collection: vars.is_collection,
         locale: i18n.language,
       }),
-    onSuccess: (res) => {
-      toast.success(`${t('common.savedSuccess')} (+${res.added.length})`)
+    onMutate: (vars) => ({ toastId: startDownloadToast(vars.label) }),
+    onSuccess: (res, _vars, ctx) => {
+      toast.success(`${t('common.savedSuccess')} (+${res.added.length})`, { id: ctx?.toastId })
       setQuickInput('')
       setModsNeedRestart(true)
       refreshMods()
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error, _vars, ctx) => toast.error(err.message, { id: ctx?.toastId }),
   })
 
   const addLocalMut = useMutation({
@@ -308,27 +344,31 @@ export function ClusterModsPage() {
 
   const redownloadMut = useMutation({
     mutationFn: (modId: string) => api.redownloadMod(modId, i18n.language),
-    onMutate: (modId) => setRedownloadingModId(modId),
-    onSuccess: () => {
-      toast.success(t('common.actionSuccess'))
+    onMutate: (modId) => {
+      setRedownloadingModId(modId)
+      return { toastId: startDownloadToast(mods.find((m) => m.mod_id === modId)?.name || modId) }
+    },
+    onSuccess: (_res, _modId, ctx) => {
+      toast.success(t('common.actionSuccess'), { id: ctx?.toastId })
       refreshMods()
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error, _modId, ctx) => toast.error(err.message, { id: ctx?.toastId }),
     onSettled: () => setRedownloadingModId(null),
   })
 
   const updateModsMut = useMutation({
     mutationFn: () => api.updateClusterMods(id),
-    onSuccess: (res) => {
+    onMutate: () => ({ toastId: startDownloadToast(t('mods.downloadingCount', { count: outdatedModIds.size })) }),
+    onSuccess: (res, _vars, ctx) => {
       if (res.updated > 0) {
-        toast.success(t('mods.toastModsUpdated', { count: res.updated }))
+        toast.success(t('mods.toastModsUpdated', { count: res.updated }), { id: ctx?.toastId })
         setModsNeedRestart(true)
       } else {
-        toast.success(t('mods.toastModsUpToDate'))
+        toast.success(t('mods.toastModsUpToDate'), { id: ctx?.toastId })
       }
       refreshMods()
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error, _vars, ctx) => toast.error(err.message, { id: ctx?.toastId }),
   })
 
   const saveRawMut = useMutation({
@@ -358,6 +398,7 @@ export function ClusterModsPage() {
     const workshopMods = mods.filter((m) => !m.is_local)
     if (workshopMods.length === 0) return
     setBulkBusy(true)
+    const toastId = startDownloadToast(t('mods.downloadingCount', { count: workshopMods.length }))
     let succeeded = 0
     let failed = 0
     let lastErr = ''
@@ -374,11 +415,11 @@ export function ClusterModsPage() {
         }
       }
       if (failed === 0) {
-        toast.success(t('mods.toastBulkRedownloaded', { count: succeeded }))
+        toast.success(t('mods.toastBulkRedownloaded', { count: succeeded }), { id: toastId })
       } else if (succeeded > 0) {
-        toast.warning(t('mods.toastBulkRedownloadPartial', { succeeded, failed, detail: lastErr }))
+        toast.warning(t('mods.toastBulkRedownloadPartial', { succeeded, failed, detail: lastErr }), { id: toastId })
       } else {
-        toast.error(lastErr || t('mods.toastBulkRedownloadFailed'))
+        toast.error(lastErr || t('mods.toastBulkRedownloadFailed'), { id: toastId })
       }
       refreshMods()
     } finally {
@@ -414,12 +455,19 @@ export function ClusterModsPage() {
   const addFavoritesMut = useMutation({
     mutationFn: (modIds: string[]) =>
       api.addFavoriteModsToCluster(id, { shard: modSync ? 'master' : shard, mod_ids: modIds, locale: i18n.language }),
-    onSuccess: (res) => {
-      toast.success(t('mods.toastFavoritesAdded', { count: res.added.length }))
+    onMutate: (modIds) => {
+      const name =
+        modIds.length === 1
+          ? favorites.find((f) => f.mod_id === modIds[0])?.name || modIds[0]
+          : t('mods.downloadingCount', { count: modIds.length })
+      return { toastId: startDownloadToast(name) }
+    },
+    onSuccess: (res, _modIds, ctx) => {
+      toast.success(t('mods.toastFavoritesAdded', { count: res.added.length }), { id: ctx?.toastId })
       if (res.added.length > 0) setModsNeedRestart(true)
       refreshMods()
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error, _modIds, ctx) => toast.error(err.message, { id: ctx?.toastId }),
   })
 
   const uploadLocalMut = useMutation({
@@ -468,7 +516,7 @@ export function ClusterModsPage() {
   const handleQuickAdd = (e: React.FormEvent) => {
     e.preventDefault()
     if (!quickInput.trim()) return
-    addWorkshopMut.mutate({ input: quickInput.trim(), is_collection: isCollection })
+    addWorkshopMut.mutate({ input: quickInput.trim(), is_collection: isCollection, label: quickInput.trim() })
   }
 
   const localMods = (libraryData?.mods ?? []).filter((m) => m.is_local)
@@ -582,8 +630,8 @@ export function ClusterModsPage() {
                       className="flex-1"
                     />
                     <Button type="submit" disabled={!quickInput.trim() || addWorkshopMut.isPending}>
-                      <Plus className="h-4 w-4" />
-                      {addWorkshopMut.isPending ? t('common.loading') : t('mods.addBtn')}
+                      {addWorkshopMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+                      {addWorkshopMut.isPending ? t('mods.downloading') : t('mods.addBtn')}
                     </Button>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -824,7 +872,7 @@ export function ClusterModsPage() {
                     disabled={favoritesToAdd.length === 0 || addFavoritesMut.isPending}
                     onClick={() => addFavoritesMut.mutate(favoritesToAdd)}
                   >
-                    <Plus className="h-3.5 w-3.5" />
+                    {addFavoritesMut.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
                     {t('mods.addAllFavorites', { count: favoritesToAdd.length })}
                   </Button>
                 )}
@@ -832,6 +880,7 @@ export function ClusterModsPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {favorites.map((f) => {
                   const added = installedIds.has(f.mod_id)
+                  const adding = addFavoritesMut.isPending && !!addFavoritesMut.variables?.includes(f.mod_id)
                   const savedCount = f.configuration_options ? Object.keys(f.configuration_options).length : 0
                   return (
                     <Card key={f.mod_id} className="flex flex-col">
@@ -867,8 +916,8 @@ export function ClusterModsPage() {
                               disabled={added || addFavoritesMut.isPending}
                               onClick={() => addFavoritesMut.mutate([f.mod_id])}
                             >
-                              <Download className="h-3.5 w-3.5" />
-                              {added ? t('mods.alreadyAdded') : t('mods.addToCluster')}
+                              {adding ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                              {adding ? t('mods.downloading') : added ? t('mods.alreadyAdded') : t('mods.addToCluster')}
                             </Button>
                           </div>
                         )}
@@ -958,6 +1007,7 @@ export function ClusterModsPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {(searchData?.items ?? []).map((item) => {
                   const added = installedIds.has(item.mod_id)
+                  const adding = addWorkshopMut.isPending && addWorkshopMut.variables?.input === item.workshop_id
                   return (
                     <Card key={item.workshop_id} className="flex flex-col">
                       <CardContent className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
@@ -992,10 +1042,12 @@ export function ClusterModsPage() {
                             size="sm"
                             variant={added ? 'secondary' : 'default'}
                             disabled={added || !canOperate || addWorkshopMut.isPending}
-                            onClick={() => addWorkshopMut.mutate({ input: item.workshop_id, is_collection: false })}
+                            onClick={() =>
+                              addWorkshopMut.mutate({ input: item.workshop_id, is_collection: false, label: item.title || item.workshop_id })
+                            }
                           >
-                            <Download className="h-3.5 w-3.5" />
-                            {added ? t('mods.alreadyAdded') : t('mods.addToCluster')}
+                            {adding ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                            {adding ? t('mods.downloading') : added ? t('mods.alreadyAdded') : t('mods.addToCluster')}
                           </Button>
                         </div>
                       </CardContent>

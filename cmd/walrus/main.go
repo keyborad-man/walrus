@@ -81,6 +81,7 @@ func main() {
 	steamMgr := steam.NewManager(cfg.SteamCMDDir(), cfg.DSTServerDir(), driver.Mode())
 	workshopClient := steam.NewWorkshopClient(driver.Mode())
 	workshopClient.SetDefaultAPIKey(cfg.SteamAPIKey)
+	steamMgr.SetWorkshopClient(workshopClient)
 
 	if st, err := store.GetSystemSettings(true); err == nil {
 		if _, effectiveProxy := api.ResolveEffectiveProxy(st, cfg.ProxyURL); effectiveProxy != "" {

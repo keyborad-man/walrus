@@ -273,6 +273,16 @@ export interface SteamStatus {
   last_updated_at?: string
   steamcmd_ready: boolean
   runtime_mode: string
+  download_progress?: SteamDownloadProgress
+}
+
+// Set while SteamCMD downloads Workshop mods. total_bytes is 0 when Steam reported no size.
+export interface SteamDownloadProgress {
+  workshop_id: string
+  index: number
+  count: number
+  downloaded_bytes: number
+  total_bytes: number
 }
 
 export interface SteamLogLine {
