@@ -153,8 +153,7 @@ export function ClusterModsPage() {
   const [pendingTab, setPendingTab] = useState<ModsTab | null>(null)
   const [shard, setShard] = useState<'master' | 'caves'>(searchParams.get('shard') === 'caves' ? 'caves' : 'master')
   const [pendingShard, setPendingShard] = useState<'master' | 'caves' | null>(null)
-  const [quickInput, setQuickInput] = useState('')
-  const [isCollection, setIsCollection] = useState(false)
+  const [modFilter, setModFilter] = useState('')
   const [rawLua, setRawLua] = useState('')
   const [initialRawLua, setInitialRawLua] = useState('')
   const [redownloadingModId, setRedownloadingModId] = useState<string | null>(null)
@@ -297,7 +296,6 @@ export function ClusterModsPage() {
     onMutate: (vars) => ({ toastId: startDownloadToast(vars.label) }),
     onSuccess: (res, _vars, ctx) => {
       toast.success(`${t('common.savedSuccess')} (+${res.added.length})`, { id: ctx?.toastId })
-      setQuickInput('')
       setModsNeedRestart(true)
       refreshMods()
     },
@@ -513,11 +511,10 @@ export function ClusterModsPage() {
     setConfigMod(m)
   }
 
-  const handleQuickAdd = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!quickInput.trim()) return
-    addWorkshopMut.mutate({ input: quickInput.trim(), is_collection: isCollection, label: quickInput.trim() })
-  }
+  const filterText = modFilter.trim().toLowerCase()
+  const filteredMods = filterText
+    ? mods.filter((m) => m.name.toLowerCase().includes(filterText) || m.mod_id.toLowerCase().includes(filterText))
+    : mods
 
   const localMods = (libraryData?.mods ?? []).filter((m) => m.is_local)
   const favoritesToAdd = favorites.filter((f) => !installedIds.has(f.mod_id)).map((f) => f.mod_id)
@@ -617,48 +614,31 @@ export function ClusterModsPage() {
       {/* Configured Mods Tab */}
       {tab === 'configured' && (
         <div id="cluster-mods-panel-configured" role="tabpanel" aria-labelledby="cluster-mods-tab-configured" className="space-y-4">
-          {canOperate && (
-            <Card>
-              <CardContent className="p-4 sm:p-5">
-                <form onSubmit={handleQuickAdd} className="space-y-3">
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <Input
-                      value={quickInput}
-                      onChange={(e) => setQuickInput(e.target.value)}
-                      placeholder={t('mods.quickAddPlaceholder')}
-                      aria-label={t('mods.quickAddPlaceholder')}
-                      className="flex-1"
-                    />
-                    <Button type="submit" disabled={!quickInput.trim() || addWorkshopMut.isPending}>
-                      {addWorkshopMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-                      {addWorkshopMut.isPending ? t('mods.downloading') : t('mods.addBtn')}
-                    </Button>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="inline-flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
-                      <Switch
-                        checked={isCollection}
-                        onCheckedChange={setIsCollection}
-                        ariaLabel={t('mods.collectionMode')}
-                      />
-                      <span>{t('mods.collectionMode')}</span>
-                    </label>
-                    {mods.filter((m) => !m.is_local).length > 1 && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={bulkBusy}
-                        onClick={() => void handleBulkRedownload()}
-                      >
-                        <RefreshCw className={cn('h-3.5 w-3.5', bulkBusy && 'animate-spin')} />
-                        {t('mods.bulkRedownloadAll')}
-                      </Button>
-                    )}
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
+          {mods.length > 0 && (
+            <div className="flex flex-col sm:flex-row gap-2">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <Input
+                  type="search"
+                  value={modFilter}
+                  onChange={(e) => setModFilter(e.target.value)}
+                  placeholder={t('mods.filterPlaceholder')}
+                  aria-label={t('mods.filterPlaceholder')}
+                  className="pl-9"
+                />
+              </div>
+              {canOperate && mods.filter((m) => !m.is_local).length > 1 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={bulkBusy}
+                  onClick={() => void handleBulkRedownload()}
+                >
+                  <RefreshCw className={cn('h-3.5 w-3.5', bulkBusy && 'animate-spin')} />
+                  {t('mods.bulkRedownloadAll')}
+                </Button>
+              )}
+            </div>
           )}
 
           {focusModId && !isLoading && !focusMod && (
@@ -712,9 +692,19 @@ export function ClusterModsPage() {
                 </Button>
               }
             />
+          ) : filteredMods.length === 0 ? (
+            <EmptyState
+              icon={<Search className="h-5 w-5" />}
+              title={t('mods.filterEmpty')}
+              action={
+                <Button size="sm" variant="secondary" onClick={() => setModFilter('')}>
+                  {t('common.clearSearch')}
+                </Button>
+              }
+            />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {mods.map((m) => (
+              {filteredMods.map((m) => (
                 <Card
                   key={m.mod_id}
                   id={`mod-card-${m.mod_id}`}
