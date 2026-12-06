@@ -408,11 +408,9 @@ func (m *Manager) runServerUpdate(ctx context.Context, branch string, validate b
 		return
 	}
 
-	args := m.buildServerUpdateArgs(branch, validate)
-
 	m.publish(fmt.Sprintf("[walrus] Running SteamCMD update (app %s, branch=%s)...", DSTServerAppID, branch))
-	err := m.runWithMissingConfigRetry(func() (bool, error) {
-		return m.execSteamCMD(ctx, args)
+	err := m.runServerUpdateWithRetry(branch, validate, func(runArgs []string) (steamExecHints, error) {
+		return m.execSteamCMDWithHints(ctx, runArgs)
 	})
 	m.finishTask(err)
 }
@@ -703,6 +701,35 @@ func buildWorkshopDownloadArgs(staging string, workshopIDs []string) []string {
 	return append(args, "+quit")
 }
 
+type steamExecHints struct {
+	missingConfig bool
+	staleAppState bool
+}
+
+func (m *Manager) clearServerAppState() {
+	steamAppsDir := filepath.Join(m.dstServerDir, "steamapps")
+	_ = os.Remove(filepath.Join(steamAppsDir, "appmanifest_"+DSTServerAppID+".acf"))
+	_ = os.RemoveAll(filepath.Join(steamAppsDir, "downloading"))
+	_ = os.RemoveAll(filepath.Join(steamAppsDir, "temp"))
+}
+
+func (m *Manager) runServerUpdateWithRetry(branch string, validate bool, run func(args []string) (steamExecHints, error)) error {
+	args := m.buildServerUpdateArgs(branch, validate)
+	hints, err := run(args)
+	if err != nil && hints.missingConfig {
+		m.publish("[walrus] SteamCMD reported 'Missing configuration'; clearing appcache and retrying once...")
+		_ = os.RemoveAll(filepath.Join(m.steamCMDHomeDir(), "Steam", "appcache"))
+		hints, err = run(args)
+	}
+	if err != nil && hints.staleAppState {
+		m.publish("[walrus] SteamCMD reported stale app state (0x6); clearing appmanifest_343050.acf and download cache, retrying once with validate...")
+		m.clearServerAppState()
+		retryArgs := m.buildServerUpdateArgs(branch, true)
+		_, err = run(retryArgs)
+	}
+	return err
+}
+
 func (m *Manager) runWithMissingConfigRetry(run func() (bool, error)) error {
 	missingConfig, err := run()
 	if err != nil && missingConfig {
@@ -714,26 +741,32 @@ func (m *Manager) runWithMissingConfigRetry(run func() (bool, error)) error {
 }
 
 func (m *Manager) execSteamCMD(ctx context.Context, args []string) (bool, error) {
+	hints, err := m.execSteamCMDWithHints(ctx, args)
+	return hints.missingConfig, err
+}
+
+func (m *Manager) execSteamCMDWithHints(ctx context.Context, args []string) (steamExecHints, error) {
 	homeDir := m.steamCMDHomeDir()
 	if err := os.MkdirAll(homeDir, 0o755); err != nil {
-		return false, err
+		return steamExecHints{}, err
 	}
 
 	cmd := m.prepareSteamCMDCommand(ctx, args, homeDir)
 
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
-		return false, err
+		return steamExecHints{}, err
 	}
 	stderr, err := cmd.StderrPipe()
 	if err != nil {
-		return false, err
+		return steamExecHints{}, err
 	}
 	if err := cmd.Start(); err != nil {
-		return false, err
+		return steamExecHints{}, err
 	}
 
 	var missingConfig atomic.Bool
+	var staleAppState atomic.Bool
 	var wg sync.WaitGroup
 	pipe := func(r io.Reader) {
 		defer wg.Done()
@@ -745,8 +778,12 @@ func (m *Manager) execSteamCMD(ctx context.Context, args []string) (bool, error)
 			if raw != "" && strings.TrimSpace(clean) == "" {
 				continue
 			}
-			if strings.Contains(strings.ToLower(clean), "missing configuration") {
+			lower := strings.ToLower(clean)
+			if strings.Contains(lower, "missing configuration") {
 				missingConfig.Store(true)
+			}
+			if strings.Contains(lower, "state is 0x6 after update job") {
+				staleAppState.Store(true)
 			}
 			m.observeDownloadLine(clean)
 			m.publish(clean)
@@ -759,11 +796,14 @@ func (m *Manager) execSteamCMD(ctx context.Context, args []string) (bool, error)
 	waitErr := cmd.Wait()
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		if errors.Is(ctxErr, context.DeadlineExceeded) {
-			return false, fmt.Errorf("SteamCMD timed out: %w", ctxErr)
+			return steamExecHints{}, fmt.Errorf("SteamCMD timed out: %w", ctxErr)
 		}
-		return false, fmt.Errorf("SteamCMD cancelled: %w", ctxErr)
+		return steamExecHints{}, fmt.Errorf("SteamCMD cancelled: %w", ctxErr)
 	}
-	return missingConfig.Load(), waitErr
+	return steamExecHints{
+		missingConfig: missingConfig.Load(),
+		staleAppState: staleAppState.Load(),
+	}, waitErr
 }
 
 func (m *Manager) prepareSteamCMDCommand(ctx context.Context, args []string, homeDir string) *exec.Cmd {

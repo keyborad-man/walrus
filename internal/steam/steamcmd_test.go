@@ -260,6 +260,77 @@ func TestRunWithMissingConfigRetry(t *testing.T) {
 	})
 }
 
+func TestRunServerUpdateWithRetry(t *testing.T) {
+	t.Run("clears stale appmanifest and download cache then retries with validate on state 0x6", func(t *testing.T) {
+		tmp := t.TempDir()
+		dstDir := filepath.Join(tmp, "dst-server")
+		mgr := NewManager(filepath.Join(tmp, "steamcmd"), dstDir, "linux")
+
+		steamApps := filepath.Join(dstDir, "steamapps")
+		acfFile := filepath.Join(steamApps, "appmanifest_343050.acf")
+		dlFile := filepath.Join(steamApps, "downloading", "343050", "partial")
+		tempFile := filepath.Join(steamApps, "temp", "tmp")
+		modFile := filepath.Join(dstDir, "mods", "workshop-378160973", "modinfo.lua")
+		for _, p := range []string{acfFile, dlFile, tempFile, modFile} {
+			if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+				t.Fatalf("mkdir %s: %v", p, err)
+			}
+			if err := os.WriteFile(p, []byte("data"), 0o644); err != nil {
+				t.Fatalf("write %s: %v", p, err)
+			}
+		}
+
+		attempts := 0
+		var sawValidateOnRetry bool
+		err := mgr.runServerUpdateWithRetry("public", false, func(args []string) (steamExecHints, error) {
+			attempts++
+			if attempts == 1 {
+				return steamExecHints{staleAppState: true}, errors.New("exit status 8")
+			}
+			for _, p := range []string{acfFile, filepath.Join(steamApps, "downloading"), filepath.Join(steamApps, "temp")} {
+				if _, statErr := os.Stat(p); !errors.Is(statErr, os.ErrNotExist) {
+					t.Errorf("expected %s to be removed before retry, statErr=%v", p, statErr)
+				}
+			}
+			if _, statErr := os.Stat(modFile); statErr != nil {
+				t.Errorf("expected mods directory to stay intact, statErr=%v", statErr)
+			}
+			for _, a := range args {
+				if a == "validate" {
+					sawValidateOnRetry = true
+				}
+			}
+			return steamExecHints{}, nil
+		})
+		if err != nil {
+			t.Fatalf("expected 0x6 retry to succeed, got %v", err)
+		}
+		if attempts != 2 {
+			t.Fatalf("expected 2 attempts, got %d", attempts)
+		}
+		if !sawValidateOnRetry {
+			t.Fatal("expected retry after clearing appmanifest to include validate")
+		}
+	})
+
+	t.Run("retries at most once if 0x6 persists", func(t *testing.T) {
+		tmp := t.TempDir()
+		mgr := NewManager(filepath.Join(tmp, "steamcmd"), filepath.Join(tmp, "dst-server"), "linux")
+
+		attempts := 0
+		err := mgr.runServerUpdateWithRetry("public", true, func(args []string) (steamExecHints, error) {
+			attempts++
+			return steamExecHints{staleAppState: true}, errors.New("exit status 8")
+		})
+		if err == nil {
+			t.Fatal("expected error when 0x6 persists, got nil")
+		}
+		if attempts != 2 {
+			t.Fatalf("expected 2 attempts, got %d", attempts)
+		}
+	})
+}
+
 func writeTestZip(t *testing.T, path string, files map[string]string) {
 	t.Helper()
 	var buf bytes.Buffer
