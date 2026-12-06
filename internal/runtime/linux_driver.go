@@ -3,6 +3,7 @@ package runtime
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -93,16 +94,24 @@ func (d *LinuxDriver) key(clusterID, shard string) string {
 }
 
 func (d *LinuxDriver) binaryPath(arch string) (binDir string, binPath string, err error) {
-	if arch == "32" {
-		binDir = filepath.Join(d.dstServerDir, "bin")
-		binPath = filepath.Join(binDir, "dontstarve_dedicated_server_nullrenderer")
-	} else {
+	if arch == "64" {
 		binDir = filepath.Join(d.dstServerDir, "bin64")
 		binPath = filepath.Join(binDir, "dontstarve_dedicated_server_nullrenderer_x64")
 		if _, statErr := os.Stat(binPath); statErr != nil {
 			// Fallback to 32-bit binary if 64-bit is not installed.
 			fallbackDir := filepath.Join(d.dstServerDir, "bin")
 			fallbackPath := filepath.Join(fallbackDir, "dontstarve_dedicated_server_nullrenderer")
+			if _, fbErr := os.Stat(fallbackPath); fbErr == nil {
+				return fallbackDir, fallbackPath, nil
+			}
+		}
+	} else {
+		binDir = filepath.Join(d.dstServerDir, "bin")
+		binPath = filepath.Join(binDir, "dontstarve_dedicated_server_nullrenderer")
+		if _, statErr := os.Stat(binPath); statErr != nil {
+			// Fallback to 64-bit binary if 32-bit is not installed.
+			fallbackDir := filepath.Join(d.dstServerDir, "bin64")
+			fallbackPath := filepath.Join(fallbackDir, "dontstarve_dedicated_server_nullrenderer_x64")
 			if _, fbErr := os.Stat(fallbackPath); fbErr == nil {
 				return fallbackDir, fallbackPath, nil
 			}
@@ -175,12 +184,15 @@ func (d *LinuxDriver) prepareAndSpawn(prepCtx context.Context, prepCancel contex
 
 	d.mu.Lock()
 	mp.prepareCancel = nil
-	if mp.stopRequested || prepCtx.Err() != nil {
+	if mp.stopRequested || prepCtx.Err() != nil || errors.Is(prepErr, context.Canceled) {
+		stoppedByUser := mp.stopRequested || prepCtx.Err() != nil
 		mp.state = StateStopped
 		mp.pid = 0
 		close(mp.doneCh)
 		d.mu.Unlock()
-		d.logs.Publish(mp.clusterID, mp.shard, "system", "[walrus] Shard startup cancelled before launch.")
+		if stoppedByUser {
+			d.logs.Publish(mp.clusterID, mp.shard, "system", "[walrus] Shard startup cancelled before launch.")
+		}
 		return
 	}
 	if prepErr != nil {

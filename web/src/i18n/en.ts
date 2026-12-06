@@ -642,8 +642,8 @@ const en = {
     },
     arch: 'Binary Architecture',
     arches: {
-      '64': '64-bit (bin64, recommended)',
-      '32': '32-bit (bin)',
+      '32': '32-bit (bin, default, lower memory)',
+      '64': '64-bit (bin64, for heavy mods)',
     },
     autoUpdate: 'Auto-Update Policy',
     autoUpdateHint: 'Scheduled Cron runs via tasks in Backups & Cron; Auto when empty polls automatically in the background.',

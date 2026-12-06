@@ -200,7 +200,7 @@ func (s *Store) migrate() error {
 		"proxy_enabled":         "",
 		"proxy_url":             "",
 		"dst_branch":            "public",
-		"dst_arch":              "64",
+		"dst_arch":              "32",
 		"auto_update_mode":      "manual",
 		"backup_max_retain":     "20",
 	}
@@ -208,6 +208,21 @@ func (s *Store) migrate() error {
 		if _, err := s.db.Exec(`INSERT OR IGNORE INTO system_settings(key, value) VALUES (?, ?)`, k, v); err != nil {
 			return err
 		}
+	}
+
+	// One-time migration: switch legacy default dst_arch ("64") to "32" for lower memory usage.
+	// Admins can still switch back to "64" in Settings afterwards without being overridden.
+	const arch32MigrationKey = "migration_default_dst_arch_32"
+	var migrated string
+	if err := s.db.QueryRow(`SELECT value FROM system_settings WHERE key = ?`, arch32MigrationKey).Scan(&migrated); errors.Is(err, sql.ErrNoRows) {
+		if _, err := s.db.Exec(`UPDATE system_settings SET value = '32' WHERE key = 'dst_arch' AND value = '64'`); err != nil {
+			return err
+		}
+		if _, err := s.db.Exec(`INSERT OR IGNORE INTO system_settings(key, value) VALUES (?, '1')`, arch32MigrationKey); err != nil {
+			return err
+		}
+	} else if err != nil {
+		return err
 	}
 	return nil
 }
@@ -310,7 +325,7 @@ func (s *Store) GetSystemSettings(includeSecrets bool) (*SystemSettings, error) 
 		HasProxyURL:     rawProxyURL != "",
 		HasProxyAuth:    hasProxyAuth,
 		DSTBranch:       nonEmpty(kv["dst_branch"], "public"),
-		DSTArch:         nonEmpty(kv["dst_arch"], "64"),
+		DSTArch:         nonEmpty(kv["dst_arch"], "32"),
 		AutoUpdateMode:  nonEmpty(kv["auto_update_mode"], "manual"),
 		BackupMaxRetain: parseInt("backup_max_retain", 20),
 	}

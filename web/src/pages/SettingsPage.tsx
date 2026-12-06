@@ -85,7 +85,7 @@ export function SettingsPage() {
     | null
   >(null)
   const [branch, setBranch] = useState('public')
-  const [arch, setArch] = useState('64')
+  const [arch, setArch] = useState('32')
   const [autoUpdate, setAutoUpdate] = useState('manual')
   const [backupRetain, setBackupRetain] = useState(20)
   const [showTokenGuide, setShowTokenGuide] = useState(false)
@@ -961,8 +961,8 @@ export function SettingsPage() {
           <div className="space-y-1.5">
             <Label htmlFor="set-arch">{t('settings.arch')}</Label>
             <Select id="set-arch" value={arch} onChange={(e) => setArch(e.target.value)}>
-              <option value="64">{t('settings.arches.64')}</option>
               <option value="32">{t('settings.arches.32')}</option>
+              <option value="64">{t('settings.arches.64')}</option>
             </Select>
           </div>
           <div className="space-y-1.5">

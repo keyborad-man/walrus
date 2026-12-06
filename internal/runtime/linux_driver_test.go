@@ -142,3 +142,103 @@ func TestFatalStartupErrorDetection(t *testing.T) {
 		t.Fatalf("expected running shard to ignore startup error marker, got %q", running.fatalError)
 	}
 }
+
+func TestBinaryPathDefaultsTo32BitWithFallback(t *testing.T) {
+	// Both 32-bit and 64-bit installed: "" and "32" pick bin/, "64" picks bin64/.
+	dstBoth := filepath.Join(t.TempDir(), "dst-server")
+	bin32 := filepath.Join(dstBoth, "bin", "dontstarve_dedicated_server_nullrenderer")
+	bin64 := filepath.Join(dstBoth, "bin64", "dontstarve_dedicated_server_nullrenderer_x64")
+	for _, p := range []string{bin32, bin64} {
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatalf("mkdir %s: %v", p, err)
+		}
+		if err := os.WriteFile(p, []byte("fake"), 0o755); err != nil {
+			t.Fatalf("write %s: %v", p, err)
+		}
+	}
+
+	d := NewLinuxDriver(t.TempDir(), dstBoth, nil)
+	for _, arch := range []string{"", "32"} {
+		_, got, err := d.binaryPath(arch)
+		if err != nil || got != bin32 {
+			t.Fatalf("binaryPath(%q) = (%q, %v), want %q", arch, got, err, bin32)
+		}
+	}
+	_, got64, err := d.binaryPath("64")
+	if err != nil || got64 != bin64 {
+		t.Fatalf("binaryPath(\"64\") = (%q, %v), want %q", got64, err, bin64)
+	}
+
+	// Only 64-bit installed: "32" / "" falls back to bin64/.
+	dstOnly64 := filepath.Join(t.TempDir(), "dst-server")
+	only64 := filepath.Join(dstOnly64, "bin64", "dontstarve_dedicated_server_nullrenderer_x64")
+	if err := os.MkdirAll(filepath.Dir(only64), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	if err := os.WriteFile(only64, []byte("fake"), 0o755); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	dOnly64 := NewLinuxDriver(t.TempDir(), dstOnly64, nil)
+	_, gotFallback64, err := dOnly64.binaryPath("32")
+	if err != nil || gotFallback64 != only64 {
+		t.Fatalf("expected fallback to 64-bit when 32-bit missing, got (%q, %v)", gotFallback64, err)
+	}
+
+	// Only 32-bit installed: "64" falls back to bin/.
+	dstOnly32 := filepath.Join(t.TempDir(), "dst-server")
+	only32 := filepath.Join(dstOnly32, "bin", "dontstarve_dedicated_server_nullrenderer")
+	if err := os.MkdirAll(filepath.Dir(only32), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	if err := os.WriteFile(only32, []byte("fake"), 0o755); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	dOnly32 := NewLinuxDriver(t.TempDir(), dstOnly32, nil)
+	_, gotFallback32, err := dOnly32.binaryPath("64")
+	if err != nil || gotFallback32 != only32 {
+		t.Fatalf("expected fallback to 32-bit when 64-bit missing, got (%q, %v)", gotFallback32, err)
+	}
+}
+
+func TestPrepareReturningContextCanceledStopsCleanly(t *testing.T) {
+	tmp := t.TempDir()
+	dstDir := filepath.Join(tmp, "dst-server")
+	binPath := filepath.Join(dstDir, "bin", "dontstarve_dedicated_server_nullrenderer")
+	if err := os.MkdirAll(filepath.Dir(binPath), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	if err := os.WriteFile(binPath, []byte("fake"), 0o755); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+
+	d := NewLinuxDriver(tmp, dstDir, nil)
+	crashEvents := 0
+	d.SetEventHook(func(event, _, _, _ string) {
+		if event == "server.crash" {
+			crashEvents++
+		}
+	})
+
+	if err := d.StartShard(context.Background(), "c1", "caves", StartOptions{
+		Arch: "32",
+		Prepare: func(ctx context.Context, logFn func(level, msg string)) error {
+			return context.Canceled
+		},
+	}); err != nil {
+		t.Fatalf("StartShard: %v", err)
+	}
+
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		if st := d.GetShardStatus("c1", "caves"); st.State == StateStopped {
+			break
+		}
+		time.Sleep(15 * time.Millisecond)
+	}
+	if st := d.GetShardStatus("c1", "caves"); st.State != StateStopped {
+		t.Fatalf("expected StateStopped on context.Canceled, got %+v", st)
+	}
+	if crashEvents != 0 {
+		t.Fatalf("expected no server.crash event on context.Canceled, got %d", crashEvents)
+	}
+}

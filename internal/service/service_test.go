@@ -1107,3 +1107,178 @@ configuration_options = {
 		t.Fatal("expected an error for a mod that is not a favorite")
 	}
 }
+
+type staggerTestDriver struct {
+	*runtime.MockDriver
+	mu           sync.Mutex
+	masterState  runtime.ShardState
+	cavesState   runtime.ShardState
+	cavesCancel  context.CancelFunc
+	cavesDone    chan struct{}
+	cavesStarted chan struct{}
+	masterArch   string
+	cavesArch    string
+}
+
+func newStaggerTestDriver(tmp string, fs *dst.FS) *staggerTestDriver {
+	return &staggerTestDriver{
+		MockDriver:  runtime.NewMockDriver(tmp, fs),
+		masterState: runtime.StateStopped,
+		cavesState:  runtime.StateStopped,
+	}
+}
+
+func (d *staggerTestDriver) StartShard(ctx context.Context, clusterID, shard string, opts runtime.StartOptions) error {
+	d.mu.Lock()
+	if shard == "master" {
+		d.masterArch = opts.Arch
+		d.masterState = runtime.StateStarting
+		d.mu.Unlock()
+		return nil
+	}
+	d.cavesArch = opts.Arch
+	d.cavesState = runtime.StateStarting
+	runCtx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	started := make(chan struct{})
+	d.cavesCancel = cancel
+	d.cavesDone = done
+	d.cavesStarted = started
+	d.mu.Unlock()
+
+	go func() {
+		defer close(done)
+		if opts.Prepare != nil {
+			if err := opts.Prepare(runCtx, func(level, msg string) {}); err != nil {
+				d.mu.Lock()
+				if runCtx.Err() != nil || err == context.Canceled {
+					d.cavesState = runtime.StateStopped
+				} else {
+					d.cavesState = runtime.StateCrashed
+				}
+				d.mu.Unlock()
+				return
+			}
+		}
+		d.mu.Lock()
+		d.cavesState = runtime.StateRunning
+		d.mu.Unlock()
+		close(started)
+	}()
+	return nil
+}
+
+func (d *staggerTestDriver) StopShard(ctx context.Context, clusterID, shard string) error {
+	d.mu.Lock()
+	if shard == "master" {
+		d.masterState = runtime.StateStopped
+		d.mu.Unlock()
+		return nil
+	}
+	cancel := d.cavesCancel
+	done := d.cavesDone
+	d.cavesState = runtime.StateStopped
+	d.mu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
+	if done != nil {
+		<-done
+	}
+	return nil
+}
+
+func (d *staggerTestDriver) GetShardStatus(clusterID, shard string) runtime.ShardStatus {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if shard == "master" {
+		return runtime.ShardStatus{Shard: "master", State: d.masterState}
+	}
+	return runtime.ShardStatus{Shard: "caves", State: d.cavesState}
+}
+
+func (d *staggerTestDriver) setMasterState(st runtime.ShardState) {
+	d.mu.Lock()
+	d.masterState = st
+	d.mu.Unlock()
+}
+
+func TestStartClusterStaggersCavesUntilMasterReady(t *testing.T) {
+	tmp := t.TempDir()
+	store, err := db.Open(filepath.Join(tmp, "test.db"))
+	if err != nil {
+		t.Fatalf("open db: %v", err)
+	}
+	defer store.Close()
+
+	fs := dst.NewFS(filepath.Join(tmp, "clusters"))
+	drv := newStaggerTestDriver(tmp, fs)
+	clusterSvc := NewClusterService(store, fs, drv)
+	clusterSvc.staggerPollInterval = 15 * time.Millisecond
+	clusterSvc.staggerWaitTimeout = 2 * time.Second
+
+	if _, err := clusterSvc.CreateCluster(CreateClusterRequest{
+		ClusterID:    "stagger_world",
+		ClusterName:  "Stagger World",
+		GameMode:     "endless",
+		CavesEnabled: true,
+	}); err != nil {
+		t.Fatalf("create cluster: %v", err)
+	}
+
+	ctx := context.Background()
+
+	// 1. StartCluster uses default 32-bit arch and holds Caves in StateStarting until Master is StateRunning.
+	if err := clusterSvc.StartCluster(ctx, "stagger_world"); err != nil {
+		t.Fatalf("start cluster: %v", err)
+	}
+	if drv.masterArch != "32" || drv.cavesArch != "32" {
+		t.Fatalf("expected default 32-bit arch for both shards, got master=%q caves=%q", drv.masterArch, drv.cavesArch)
+	}
+
+	select {
+	case <-drv.cavesStarted:
+		t.Fatal("caves must not launch while master is still StateStarting")
+	case <-time.After(80 * time.Millisecond):
+	}
+	if st := drv.GetShardStatus("stagger_world", "caves"); st.State != runtime.StateStarting {
+		t.Fatalf("expected caves in StateStarting while waiting for master, got %+v", st)
+	}
+
+	// Mark Master ready -> Caves launches promptly.
+	drv.setMasterState(runtime.StateRunning)
+	select {
+	case <-drv.cavesStarted:
+	case <-time.After(1 * time.Second):
+		t.Fatal("expected caves to launch once master entered StateRunning")
+	}
+	if st := drv.GetShardStatus("stagger_world", "caves"); st.State != runtime.StateRunning {
+		t.Fatalf("expected caves StateRunning, got %+v", st)
+	}
+
+	// 2. If Master crashes fatally while Caves is waiting, Caves cancels cleanly to StateStopped.
+	_ = clusterSvc.StopCluster(ctx, "stagger_world")
+	if err := clusterSvc.StartCluster(ctx, "stagger_world"); err != nil {
+		t.Fatalf("restart cluster: %v", err)
+	}
+	drv.setMasterState(runtime.StateCrashed)
+	select {
+	case <-drv.cavesDone:
+	case <-time.After(1 * time.Second):
+		t.Fatal("expected caves wait to abort when master crashed")
+	}
+	if st := drv.GetShardStatus("stagger_world", "caves"); st.State != runtime.StateStopped {
+		t.Fatalf("expected caves StateStopped after master crash, got %+v", st)
+	}
+
+	// 3. Direct StartShard("caves") does not wait for Master.
+	drv.setMasterState(runtime.StateStopped)
+	if err := clusterSvc.StartShard(ctx, "stagger_world", "caves"); err != nil {
+		t.Fatalf("direct start caves: %v", err)
+	}
+	select {
+	case <-drv.cavesStarted:
+	case <-time.After(1 * time.Second):
+		t.Fatal("expected direct StartShard(caves) to launch immediately without waiting for master")
+	}
+}

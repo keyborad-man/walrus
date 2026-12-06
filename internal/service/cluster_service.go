@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 
 	"walrus/internal/apperr"
 	"walrus/internal/db"
@@ -77,15 +78,28 @@ type UpdateClusterConfigRequest struct {
 	ClusterToken    *string         `json:"cluster_token"` // nil = keep unchanged; "" = clear to fall back to default
 }
 
+const (
+	defaultStaggerPollInterval = 250 * time.Millisecond
+	defaultStaggerWaitTimeout  = 8 * time.Minute
+)
+
 type ClusterService struct {
-	store  *db.Store
-	fs     *dst.FS
-	driver runtime.Driver
-	modSvc *ModService
+	store               *db.Store
+	fs                  *dst.FS
+	driver              runtime.Driver
+	modSvc              *ModService
+	staggerPollInterval time.Duration
+	staggerWaitTimeout  time.Duration
 }
 
 func NewClusterService(store *db.Store, fs *dst.FS, driver runtime.Driver) *ClusterService {
-	return &ClusterService{store: store, fs: fs, driver: driver}
+	return &ClusterService{
+		store:               store,
+		fs:                  fs,
+		driver:              driver,
+		staggerPollInterval: defaultStaggerPollInterval,
+		staggerWaitTimeout:  defaultStaggerWaitTimeout,
+	}
 }
 
 func (s *ClusterService) SetModService(modSvc *ModService) {
@@ -641,19 +655,24 @@ func (s *ClusterService) ensureLevelDataReady(clusterID, shard string) {
 }
 
 func (s *ClusterService) StartShard(ctx context.Context, clusterID, shard string) error {
+	return s.startShard(ctx, clusterID, shard, false)
+}
+
+func (s *ClusterService) startShard(ctx context.Context, clusterID, shard string, waitForMaster bool) error {
 	detail, err := s.GetCluster(clusterID)
 	if err != nil {
 		return err
 	}
-	if strings.ToLower(shard) == "caves" && !detail.Meta.CavesEnabled {
+	normShard := strings.ToLower(shard)
+	if normShard == "caves" && !detail.Meta.CavesEnabled {
 		return apperr.New(apperr.CodeCavesDisabled, "caves shard is disabled for this cluster")
 	}
 	if err := s.ensureTokenReady(clusterID); err != nil {
 		return err
 	}
-	s.ensureLevelDataReady(clusterID, shard)
+	s.ensureLevelDataReady(clusterID, normShard)
 	st, _ := s.store.GetSystemSettings(false)
-	arch := "64"
+	arch := "32"
 	if st != nil && st.DSTArch != "" {
 		arch = st.DSTArch
 	}
@@ -661,14 +680,86 @@ func (s *ClusterService) StartShard(ctx context.Context, clusterID, shard string
 		AutoRestart: detail.Meta.AutoRestart,
 		Arch:        arch,
 	}
-	if s.modSvc != nil {
+	shouldWaitMaster := waitForMaster && normShard == "caves"
+	if shouldWaitMaster || s.modSvc != nil {
 		modSvc := s.modSvc
-		normShard := strings.ToLower(shard)
 		opts.Prepare = func(prepCtx context.Context, logFn func(level, msg string)) error {
-			return modSvc.EnsureShardModsReady(prepCtx, clusterID, normShard, logFn)
+			if shouldWaitMaster {
+				if err := s.waitForMasterReady(prepCtx, clusterID, logFn); err != nil {
+					return err
+				}
+			}
+			if modSvc != nil {
+				return modSvc.EnsureShardModsReady(prepCtx, clusterID, normShard, logFn)
+			}
+			return nil
 		}
 	}
-	return s.driver.StartShard(ctx, clusterID, shard, opts)
+	return s.driver.StartShard(ctx, clusterID, normShard, opts)
+}
+
+func (s *ClusterService) waitForMasterReady(ctx context.Context, clusterID string, logFn func(level, msg string)) error {
+	emit := func(level, msg string) {
+		if logFn != nil {
+			logFn(level, msg)
+		}
+	}
+
+	st := s.driver.GetShardStatus(clusterID, "master")
+	if st.State == runtime.StateRunning {
+		return nil
+	}
+	if isMasterLaunchAborted(st) {
+		emit("system", "[walrus] Forest (Master) is not starting; cancelled Caves launch.")
+		return context.Canceled
+	}
+
+	emit("system", "[walrus] Staggered startup: waiting for Forest (Master) shard to finish loading before launching Caves...")
+
+	poll := s.staggerPollInterval
+	if poll <= 0 {
+		poll = defaultStaggerPollInterval
+	}
+	timeout := s.staggerWaitTimeout
+	if timeout <= 0 {
+		timeout = defaultStaggerWaitTimeout
+	}
+
+	ticker := time.NewTicker(poll)
+	defer ticker.Stop()
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-timer.C:
+			emit("warn", "[walrus] Timed out waiting for Forest (Master) to finish loading; launching Caves now.")
+			return nil
+		case <-ticker.C:
+			st := s.driver.GetShardStatus(clusterID, "master")
+			if st.State == runtime.StateRunning {
+				emit("system", "[walrus] Forest (Master) is ready; launching Caves shard...")
+				return nil
+			}
+			if isMasterLaunchAborted(st) {
+				emit("system", "[walrus] Forest (Master) stopped or failed before becoming ready; cancelled Caves launch.")
+				return context.Canceled
+			}
+		}
+	}
+}
+
+func isMasterLaunchAborted(st runtime.ShardStatus) bool {
+	switch st.State {
+	case runtime.StateStopped, runtime.StateStopping:
+		return true
+	case runtime.StateCrashed:
+		return !st.AutoRestartPending
+	default:
+		return false
+	}
 }
 
 func (s *ClusterService) StopShard(ctx context.Context, clusterID, shard string) error {
@@ -680,11 +771,11 @@ func (s *ClusterService) StartCluster(ctx context.Context, clusterID string) err
 	if err != nil {
 		return err
 	}
-	if err := s.StartShard(ctx, clusterID, "master"); err != nil {
+	if err := s.startShard(ctx, clusterID, "master", false); err != nil {
 		return err
 	}
 	if detail.Meta.CavesEnabled {
-		_ = s.StartShard(ctx, clusterID, "caves")
+		_ = s.startShard(ctx, clusterID, "caves", true)
 	}
 	return nil
 }

@@ -2,6 +2,7 @@ package runtime
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math/rand"
 	"os"
@@ -195,7 +196,17 @@ func (d *MockDriver) runMockLoop(ctx context.Context, ms *mockShard, w *mockWorl
 		if err := ms.opts.Prepare(ctx, func(level, msg string) {
 			d.emit(ms, level, msg)
 		}); err != nil {
-			if ctx.Err() != nil {
+			if ctx.Err() != nil || errors.Is(err, context.Canceled) {
+				d.mu.Lock()
+				ms.state = StateStopped
+				ms.pid = 0
+				ms.fileMu.Lock()
+				if ms.logFile != nil {
+					_ = ms.logFile.Close()
+					ms.logFile = nil
+				}
+				ms.fileMu.Unlock()
+				d.mu.Unlock()
 				return
 			}
 			d.emit(ms, "error", fmt.Sprintf("[walrus] Pre-launch mod preparation failed: %s (launch aborted to protect world save)", err.Error()))
