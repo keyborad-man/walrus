@@ -18,11 +18,11 @@ export function QueryErrorCard({ error, onRetry, compact = false }: QueryErrorCa
     return (
       <div
         role="alert"
-        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-600/35 bg-red-600/10 px-4 py-3 text-xs text-red-900 dark:border-red-500/35 dark:text-red-200"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[1.5px] border-[var(--shelf-blush-border)] bg-[var(--shelf-blush)] px-4 py-3 text-xs text-[var(--shelf-blush-ink)]"
       >
         <div className="flex items-center gap-2 min-w-0">
-          <AlertTriangle className="h-4 w-4 text-red-700 dark:text-red-400 shrink-0" />
-          <span className="break-words">{message}</span>
+          <AlertTriangle className="h-4 w-4 text-[var(--shelf-blush-ribbon)] shrink-0" />
+          <span className="break-words font-medium">{message}</span>
         </div>
         <Button size="sm" variant="outline" onClick={onRetry}>
           <RefreshCw className="h-3.5 w-3.5" />
@@ -33,15 +33,17 @@ export function QueryErrorCard({ error, onRetry, compact = false }: QueryErrorCa
   }
 
   return (
-    <Card className="border-red-600/35 bg-red-600/5 dark:border-red-500/35">
+    <Card className="border-[var(--shelf-blush-border)] bg-[var(--shelf-blush)]/70">
       <CardContent
         role="alert"
         className="py-10 px-6 sm:py-10 sm:px-6 flex flex-col items-center justify-center text-center gap-3"
       >
-        <AlertTriangle className="h-7 w-7 text-red-700 dark:text-red-400" />
+        <div className="flex h-11 w-11 items-center justify-center rounded-2xl border-[1.5px] border-[var(--shelf-blush-border)] bg-card text-[var(--shelf-blush-ribbon)]">
+          <AlertTriangle className="h-5 w-5" />
+        </div>
         <div className="space-y-1 max-w-md">
-          <div className="text-sm font-semibold text-red-900 dark:text-red-200">{t('common.loadFailed')}</div>
-          <p className="text-xs text-muted-foreground break-words">{message}</p>
+          <div className="font-display text-[15px] font-semibold text-[var(--shelf-blush-ink)]">{t('common.loadFailed')}</div>
+          <p className="text-xs text-[var(--shelf-blush-ink)]/80 break-words">{message}</p>
         </div>
         <Button size="sm" variant="outline" onClick={onRetry}>
           <RefreshCw className="h-3.5 w-3.5" />

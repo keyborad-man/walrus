@@ -287,7 +287,7 @@ export function CommandPalette({
           keywords: 'steam steamcmd update install server 服务端 更新 安装',
           icon: <Download className="h-4 w-4" />,
           badge: updateNeeded ? (
-            <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+            <span className="rounded-full border border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--shelf-butter-ink)]">
               {t('nav.steamUpdateBadge')}
             </span>
           ) : undefined,
@@ -427,7 +427,7 @@ export function CommandPalette({
           >
           <div
             className={cn(
-              'fixed inset-0 bg-black/68 backdrop-blur-xs transition-opacity duration-180',
+              'fixed inset-0 bg-[#1a1c36]/55 backdrop-blur-xs transition-opacity duration-180',
               entered ? 'opacity-100' : 'opacity-0',
             )}
             onClick={onClose}
@@ -439,12 +439,12 @@ export function CommandPalette({
             aria-modal="true"
             aria-label={t('command.title')}
             className={cn(
-              'relative z-10 w-full max-w-xl overflow-hidden rounded-xl border border-[var(--border-strong)] bg-popover text-popover-foreground shadow-[0_24px_60px_-14px_rgba(0,0,0,0.55)] [transition:opacity_180ms_var(--ease-out),scale_180ms_var(--ease-out),translate_180ms_var(--ease-out)] motion-reduce:[transition:opacity_160ms_ease]',
+              'relative z-10 w-full max-w-xl overflow-hidden rounded-[22px] border-[1.5px] border-[var(--border-strong)] bg-popover text-popover-foreground ring-2 ring-[var(--sticker-keyline)] shadow-[0_24px_60px_-14px_rgba(26,28,54,0.45)] [transition:opacity_180ms_var(--ease-out),scale_180ms_var(--ease-out),translate_180ms_var(--ease-out)] motion-reduce:[transition:opacity_160ms_ease]',
               entered ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 motion-safe:scale-[0.98] motion-safe:-translate-y-1.5',
             )}
           >
             {/* Search Input Header */}
-            <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+            <div className="flex items-center gap-3 border-b border-dashed border-[var(--border-strong)] px-4 py-3.5">
               <Search className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
               <input
                 ref={inputRef}
@@ -480,9 +480,9 @@ export function CommandPalette({
                           onMouseEnter={() => setSelectedIdx(idx)}
                           onClick={item.onSelect}
                           className={cn(
-                            'flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-[13px] transition-colors cursor-pointer',
+                            'flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-[13px] transition-colors cursor-pointer',
                             isActive
-                              ? 'bg-[var(--surface-hover)] text-foreground'
+                              ? 'bg-[var(--shelf-lilac)] text-[var(--shelf-lilac-ink)]'
                               : 'text-muted-foreground hover:text-foreground',
                           )}
                         >
@@ -510,7 +510,7 @@ export function CommandPalette({
             </div>
 
             {/* Footer Key Hints */}
-            <div className="flex items-center justify-between gap-3 border-t border-border bg-[var(--surface-elevated)]/65 px-4 py-2 text-[11px] text-muted-foreground">
+            <div className="flex items-center justify-between gap-3 border-t border-dashed border-[var(--border-strong)] bg-[var(--surface-elevated)]/65 px-4 py-2.5 text-[11px] text-muted-foreground">
               <div className="flex items-center gap-3">
                 <span className="inline-flex items-center gap-1">
                   <kbd className="rounded border border-border bg-card px-1 py-0.5 font-mono text-[10px]">↑↓</kbd>

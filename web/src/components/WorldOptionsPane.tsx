@@ -78,8 +78,8 @@ function OptionIcon({ optionKey, groupId, modified }: { optionKey: string; group
       <div
         aria-hidden="true"
         className={cn(
-          'flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-secondary/70 text-muted-foreground ring-1',
-          modified ? 'ring-amber-500/60 text-amber-600 dark:text-amber-400' : 'ring-border',
+          'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--surface-elevated)] text-muted-foreground ring-1',
+          modified ? 'ring-[var(--shelf-butter-border)] text-[var(--shelf-butter-ink)] bg-[var(--shelf-butter)]' : 'ring-border',
         )}
       >
         <Icon className="h-4 w-4" />
@@ -91,8 +91,8 @@ function OptionIcon({ optionKey, groupId, modified }: { optionKey: string; group
     <div
       aria-hidden="true"
       className={cn(
-        'h-11 w-11 shrink-0 overflow-hidden rounded-md bg-[#1d1814] shadow-xs ring-1 transition-shadow',
-        modified ? 'ring-amber-500/70' : 'ring-black/20 dark:ring-white/12',
+        'h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-[#1b1e36] shadow-xs ring-2 transition-shadow',
+        modified ? 'ring-[var(--shelf-butter-ribbon)]' : 'ring-[var(--sticker-keyline)]',
       )}
     >
       <img
@@ -146,10 +146,10 @@ function OptionStepperCard({
   return (
     <div
       className={cn(
-        'group flex items-center gap-2.5 rounded-lg border p-2.5 transition-colors',
+        'group flex items-center gap-2.5 rounded-2xl border-[1.5px] p-2.5 transition-colors',
         isModified
-          ? 'border-amber-500/45 bg-amber-500/[0.06] dark:bg-amber-500/[0.08]'
-          : 'border-border/80 bg-card hover:border-border-strong',
+          ? 'border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)]/75'
+          : 'border-border bg-card hover:border-[var(--border-strong)]',
       )}
     >
       <OptionIcon optionKey={opt.key} groupId={groupId} modified={isModified} />
@@ -171,7 +171,7 @@ function OptionStepperCard({
               onClick={onReset}
               aria-label={`${t('worldVisual.resetDefault')} ${label}`}
               title={t('worldVisual.resetDefault')}
-              className="flex h-4 w-4 shrink-0 items-center justify-center rounded text-amber-600 dark:text-amber-400 hover:bg-amber-500/15 cursor-pointer"
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[var(--shelf-butter-ink)] hover:bg-[var(--shelf-butter-border)]/40 cursor-pointer"
             >
               <RotateCcw className="h-3 w-3" />
             </button>
@@ -179,32 +179,41 @@ function OptionStepperCard({
         </div>
 
         {/* DST-style < Value > stepper with native select overlay for direct jumping */}
-        <div className="flex items-center gap-0.5 rounded-md border border-border bg-secondary/50 p-0.5">
+        <div className="flex items-center gap-0.5 rounded-xl border-[1.5px] border-border bg-[var(--surface-input)] p-0.5">
           <button
             type="button"
             disabled={!canPrev}
             onClick={() => step(-1)}
             aria-label={`${label} -`}
             className={cn(
-              'flex h-6 w-6 shrink-0 items-center justify-center rounded transition-colors',
+              'flex h-6 w-6 shrink-0 items-center justify-center rounded-lg transition-colors',
               canPrev
-                ? 'text-foreground/80 hover:bg-background hover:text-foreground cursor-pointer'
+                ? 'text-foreground/80 hover:bg-[var(--surface-hover)] hover:text-foreground cursor-pointer'
                 : 'text-muted-foreground/35 cursor-not-allowed',
             )}
           >
             <ChevronLeft className="h-3.5 w-3.5" />
           </button>
 
-          <div className="relative flex-1 min-w-0">
+          <div className="relative flex-1 min-w-0 rounded-md focus-within:ring-1 focus-within:ring-ring">
+            <span
+              aria-hidden="true"
+              className={cn(
+                'block w-full px-1 py-0.5 text-center text-xs font-medium truncate select-none',
+                singleChoice ? 'text-muted-foreground' : 'text-foreground',
+                isModified && 'text-[var(--shelf-butter-ink)] font-semibold',
+              )}
+            >
+              {currentIdx >= 0 ? (isEn ? opt.choices[currentIdx].label_en : opt.choices[currentIdx].label_zh) : value}
+            </span>
             <select
               aria-label={label}
               disabled={singleChoice}
               value={value}
               onChange={(e) => onChange(e.target.value)}
               className={cn(
-                'w-full appearance-none bg-transparent px-1 py-0.5 text-center text-xs font-medium truncate focus:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded',
-                singleChoice ? 'text-muted-foreground cursor-default' : 'text-foreground cursor-pointer',
-                isModified && 'text-amber-700 dark:text-amber-300 font-semibold',
+                'absolute inset-0 h-full w-full opacity-0',
+                singleChoice ? 'cursor-default' : 'cursor-pointer',
               )}
             >
               {currentIdx < 0 && <option value={value}>{value}</option>}
@@ -222,9 +231,9 @@ function OptionStepperCard({
             onClick={() => step(1)}
             aria-label={`${label} +`}
             className={cn(
-              'flex h-6 w-6 shrink-0 items-center justify-center rounded transition-colors',
+              'flex h-6 w-6 shrink-0 items-center justify-center rounded-lg transition-colors',
               canNext
-                ? 'text-foreground/80 hover:bg-background hover:text-foreground cursor-pointer'
+                ? 'text-foreground/80 hover:bg-[var(--surface-hover)] hover:text-foreground cursor-pointer'
                 : 'text-muted-foreground/35 cursor-not-allowed',
             )}
           >
@@ -327,10 +336,15 @@ export function WorldOptionsPane({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-4 items-start">
       {/* Left Sidebar: World Preset (mirrors DST left preset panel) */}
-      <aside className="rounded-xl border border-border bg-card p-4 space-y-4 lg:sticky lg:top-4">
-        <div className="flex items-center justify-between gap-2 border-b border-border pb-2.5">
-          <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-foreground">
-            <ShardIcon className="h-4 w-4 text-muted-foreground" />
+      <aside className="rounded-[18px] surface-card p-4 space-y-4 lg:sticky lg:top-4">
+        <div className="flex items-center justify-between gap-2 border-b border-dashed border-[var(--border-strong)] pb-2.5">
+          <div className="flex items-center gap-2 font-display text-[13.5px] font-semibold text-foreground">
+            <ShardIcon
+              className={cn(
+                'h-4 w-4',
+                shard === 'master' ? 'text-[var(--shelf-mint-ribbon)]' : 'text-[var(--shelf-sky-ribbon)]',
+              )}
+            />
             <span>{t('createWorld.worldPresetTitle')}</span>
           </div>
           {totalModified > 0 && (
@@ -341,11 +355,18 @@ export function WorldOptionsPane({
         </div>
 
         <div className="space-y-2.5">
-          <div className="rounded-lg border border-border bg-secondary/40 px-3 py-2.5 space-y-1.5">
+          <div
+            className={cn(
+              'rounded-2xl border-[1.5px] px-3.5 py-2.5 space-y-1.5',
+              shard === 'master'
+                ? 'border-[var(--shelf-mint-border)] bg-[var(--shelf-mint)]/65'
+                : 'border-[var(--shelf-sky-border)] bg-[var(--shelf-sky)]/65',
+            )}
+          >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-semibold text-foreground truncate">{presetTitle}</span>
+              <span className="font-display text-sm font-semibold text-foreground truncate">{presetTitle}</span>
               {playstyleLabel && (
-                <Badge variant="secondary" className="shrink-0 text-[11px]">
+                <Badge variant="default" className="shrink-0 text-[11px]">
                   {playstyleLabel}
                 </Badge>
               )}
@@ -377,7 +398,7 @@ export function WorldOptionsPane({
           )}
         </div>
 
-        <div className="space-y-2 pt-2 border-t border-border">
+        <div className="space-y-2 pt-3 border-t border-dashed border-[var(--border-strong)]">
           <Button
             type="button"
             size="sm"
@@ -403,7 +424,7 @@ export function WorldOptionsPane({
           )}
         </div>
 
-        <div className="rounded-lg bg-secondary/35 px-3 py-2 text-[11px] text-muted-foreground leading-relaxed">
+        <div className="rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--surface-elevated)]/60 px-3 py-2 text-[11px] text-muted-foreground leading-relaxed tabular-nums">
           {t('createWorld.presetSidebarHint', {
             settings: sortedSchema.filter((g) => g.section === 'settings').reduce((s, g) => s + g.options.length, 0),
             worldgen: sortedSchema.filter((g) => g.section === 'worldgen').reduce((s, g) => s + g.options.length, 0),
@@ -412,9 +433,9 @@ export function WorldOptionsPane({
       </aside>
 
       {/* Right Main Panel: World Settings / World Generation Sub-tabs + Grouped 3-Col Grid */}
-      <div className="rounded-xl border border-border bg-card overflow-hidden min-w-0">
+      <div className="rounded-[18px] surface-card overflow-hidden min-w-0">
         {/* Sub-tab & Filter Header */}
-        <div className="border-b border-border bg-secondary/20 px-4 py-3 space-y-3">
+        <div className="border-b border-dashed border-[var(--border-strong)] bg-[var(--surface-elevated)]/45 px-4 py-3 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <TabList
               ariaLabel={t('worldVisual.sectionLabel')}
@@ -441,7 +462,7 @@ export function WorldOptionsPane({
                 {t('createWorld.optionsCount', { count: sectionTotalOptions })}
               </span>
               {shard === 'caves' && onRemoveCaves && (
-                <Button type="button" size="sm" variant="outline" onClick={onRemoveCaves} className="text-red-600 dark:text-red-400 hover:bg-red-500/10 border-red-500/30">
+                <Button type="button" size="sm" variant="dangerOutline" onClick={onRemoveCaves}>
                   <Trash2 className="h-3.5 w-3.5" />
                   {t('createWorld.removeCaves')}
                 </Button>
@@ -462,10 +483,10 @@ export function WorldOptionsPane({
               aria-pressed={onlyModified}
               onClick={() => setOnlyModified((v) => !v)}
               className={cn(
-                'inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors cursor-pointer tabular-nums',
+                'inline-flex h-8 items-center justify-center gap-1.5 rounded-full border-[1.5px] px-3.5 text-xs font-semibold transition-colors cursor-pointer tabular-nums pressable',
                 onlyModified
-                  ? 'border-amber-500/45 bg-amber-500/12 text-amber-700 dark:text-amber-300'
-                  : 'border-border bg-card text-muted-foreground hover:text-foreground',
+                  ? 'border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)] text-[var(--shelf-butter-ink)]'
+                  : 'border-border bg-card text-muted-foreground hover:text-foreground hover:bg-[var(--surface-hover)]',
               )}
             >
               <Filter className="h-3.5 w-3.5" />
@@ -504,10 +525,10 @@ export function WorldOptionsPane({
                         [group.id]: !isCollapsed,
                       }))
                     }
-                    className="flex w-full items-center justify-between gap-2 rounded-lg bg-secondary/55 px-3.5 py-2 text-left hover:bg-secondary/80 transition-colors cursor-pointer"
+                    className="flex w-full items-center justify-between gap-2 rounded-xl border border-border bg-[var(--surface-elevated)]/75 px-3.5 py-2 text-left hover:bg-[var(--surface-hover)] transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <h3 className="text-xs font-semibold tracking-wide text-foreground">
+                      <h3 className="font-display text-[13px] font-semibold text-foreground">
                         {isEn ? group.name_en : group.name_zh}
                       </h3>
                       <span className="text-[11px] text-muted-foreground tabular-nums">({group.options.length})</span>

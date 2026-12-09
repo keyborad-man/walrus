@@ -113,8 +113,8 @@ function WorldOptionIcon({ optionKey, modified }: { optionKey: string; modified:
       <div
         aria-hidden="true"
         className={cn(
-          'flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-secondary/60 text-muted-foreground ring-1',
-          modified ? 'ring-primary/45' : 'ring-border',
+          'flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--surface-elevated)] text-muted-foreground ring-1',
+          modified ? 'ring-[var(--shelf-butter-border)] bg-[var(--shelf-butter)] text-[var(--shelf-butter-ink)]' : 'ring-border',
         )}
       >
         <Sliders className="h-4 w-4" />
@@ -126,8 +126,8 @@ function WorldOptionIcon({ optionKey, modified }: { optionKey: string; modified:
     <div
       aria-hidden="true"
       className={cn(
-        'h-12 w-12 shrink-0 overflow-hidden rounded-md bg-[#1d1814] shadow-xs ring-1 transition-shadow',
-        modified ? 'ring-ember/70' : 'ring-black/20 dark:ring-white/12',
+        'h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[#1b1e36] shadow-xs ring-2 transition-shadow',
+        modified ? 'ring-[var(--shelf-butter-ribbon)]' : 'ring-[var(--sticker-keyline)]',
       )}
     >
       <img
@@ -441,10 +441,10 @@ export function WorldVisualEditor({
   return (
     <div className="space-y-4">
       {!onSaved && justSaved && isClusterRunning && onRestartCluster && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-3.5 py-2.5 text-[13px]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[1.5px] border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)] px-4 py-3 text-[13px] text-[var(--shelf-butter-ink)]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="h-[7px] w-[7px] rounded-full bg-amber-500 shrink-0" aria-hidden="true" />
-            <span className="text-foreground/90">{t('config.savedRestartPrompt')}</span>
+            <span className="h-2 w-2 rounded-full bg-[var(--shelf-butter-ribbon)] shrink-0" aria-hidden="true" />
+            <span className="font-medium">{t('config.savedRestartPrompt')}</span>
           </div>
           <Button size="sm" variant="warning" disabled={restarting} onClick={onRestartCluster}>
             <RotateCw className={cn('h-3.5 w-3.5', restarting && 'animate-spin')} />
@@ -456,9 +456,9 @@ export function WorldVisualEditor({
       {saveError && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-red-600/35 bg-red-600/10 px-4 py-3 text-xs text-red-900 dark:border-red-500/35 dark:text-red-200"
+          className="flex items-start gap-2 rounded-2xl border-[1.5px] border-[var(--shelf-blush-border)] bg-[var(--shelf-blush)] px-4 py-3 text-xs text-[var(--shelf-blush-ink)]"
         >
-          <AlertTriangle className="h-4 w-4 text-red-700 dark:text-red-400 shrink-0 mt-0.5" />
+          <AlertTriangle className="h-4 w-4 text-[var(--shelf-blush-ribbon)] shrink-0 mt-0.5" />
           <span className="break-words">{saveError.message}</span>
         </div>
       )}
@@ -530,7 +530,7 @@ export function WorldVisualEditor({
 
           {/* Row 2: Client Section Switcher + Visual Filter Toolbar */}
           {mode === 'visual' && (
-            <div className="space-y-2.5 pt-3 border-t border-border">
+            <div className="space-y-2.5 pt-3 border-t border-dashed border-[var(--border-strong)]">
               {/* Primary row: DST client section switcher (All / World Settings / World Generation) + Desktop Search */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <TabList
@@ -639,10 +639,10 @@ export function WorldVisualEditor({
                     aria-pressed={onlyModified}
                     onClick={() => setOnlyModified((v) => !v)}
                     className={cn(
-                      'inline-flex h-11 sm:h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      'inline-flex h-11 sm:h-8 items-center gap-1.5 rounded-full border-[1.5px] px-3.5 text-xs font-semibold transition-colors cursor-pointer tabular-nums pressable focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       onlyModified
-                        ? 'border-foreground/25 bg-secondary text-foreground font-semibold ring-1 ring-border'
-                        : 'border-border bg-secondary/45 text-muted-foreground hover:text-foreground hover:border-foreground/25',
+                        ? 'border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)] text-[var(--shelf-butter-ink)]'
+                        : 'border-border bg-card text-muted-foreground hover:text-foreground hover:bg-[var(--surface-hover)]',
                     )}
                   >
                     <Filter className="h-3.5 w-3.5" />
@@ -684,9 +684,9 @@ export function WorldVisualEditor({
                   const sectionOptCount = groups.reduce((acc, g) => acc + g.options.length, 0)
                   return (
                     <section key={section} className="space-y-3">
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-border/70 pb-1.5">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-dashed border-[var(--border-strong)] pb-1.5">
                         <div className="flex items-center gap-2">
-                          <h2 className="text-xs font-semibold tracking-wide text-foreground">
+                          <h2 className="font-display text-[13.5px] font-semibold text-foreground">
                             {section === 'settings'
                               ? t('worldVisual.sectionSettings')
                               : t('worldVisual.sectionWorldgen')}
@@ -713,10 +713,10 @@ export function WorldVisualEditor({
                                 type="button"
                                 aria-expanded={isOpen}
                                 onClick={() => setExpandedGroups((prev) => ({ ...prev, [g.id]: !isOpen }))}
-                                className="flex w-full items-center justify-between gap-2 rounded-lg bg-secondary/45 px-3.5 py-2.5 text-left hover:bg-secondary/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                className="flex w-full items-center justify-between gap-2 rounded-xl border border-border bg-[var(--surface-elevated)]/75 px-3.5 py-2.5 text-left hover:bg-[var(--surface-hover)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                               >
                                 <div className="flex items-center gap-2 min-w-0">
-                                  <h3 className="text-xs font-semibold tracking-wide text-foreground">
+                                  <h3 className="font-display text-[13px] font-semibold text-foreground">
                                     {isEn ? g.name_en : g.name_zh}
                                   </h3>
                                   <span className="text-xs text-muted-foreground tabular-nums">
@@ -747,10 +747,10 @@ export function WorldVisualEditor({
                                       <div
                                         key={opt.key}
                                         className={cn(
-                                          'flex items-center gap-3 rounded-lg p-2.5 sm:px-3 sm:py-2.5 transition-colors',
+                                          'flex items-center gap-3 rounded-2xl border-[1.5px] p-2.5 sm:px-3 sm:py-2.5 transition-colors',
                                           isModified
-                                            ? 'bg-accent/70 ring-1 ring-primary/35 dark:bg-primary/10 dark:ring-primary/35'
-                                            : 'bg-secondary/25 hover:bg-secondary/40',
+                                            ? 'border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)]/75'
+                                            : 'border-border bg-card hover:border-[var(--border-strong)]',
                                         )}
                                       >
                                         <WorldOptionIcon optionKey={opt.key} modified={isModified} />
@@ -815,15 +815,15 @@ export function WorldVisualEditor({
 
               {/* Custom / Mod Extended Overrides Preserved Losslessly */}
               {customPreservedKeys.length > 0 && (
-                <div className="rounded-lg bg-sky-600/10 p-4 space-y-2">
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-sky-900 dark:text-sky-300">
-                    <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                <div className="rounded-2xl border-[1.5px] border-[var(--shelf-sky-border)] bg-[var(--shelf-sky)] p-4 space-y-2 text-[var(--shelf-sky-ink)]">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold">
+                    <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--shelf-sky-ribbon)]" />
                     {t('worldVisual.customPreserved')} ({customPreservedKeys.length})
                   </div>
-                  <p className="text-xs text-muted-foreground">{t('worldVisual.customPreservedHint')}</p>
+                  <p className="text-xs text-[var(--shelf-sky-ink)]/80">{t('worldVisual.customPreservedHint')}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {customPreservedKeys.map(([k, v]) => (
-                      <Badge key={k} variant="secondary" className="font-mono">
+                      <Badge key={k} variant="secondary" className="font-mono bg-card/85">
                         {k} = {String(v)}
                       </Badge>
                     ))}
@@ -838,7 +838,7 @@ export function WorldVisualEditor({
               value={rawLua}
               onChange={(e) => setRawLua(e.target.value)}
               spellCheck={false}
-              className="w-full h-[500px] rounded-xl border border-[var(--surface-terminal-border)] bg-[var(--surface-terminal)] p-4 font-mono text-xs leading-relaxed text-slate-200 focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full h-[500px] rounded-2xl border-[1.5px] border-[var(--surface-terminal-border)] bg-[var(--surface-terminal)] p-4 font-mono text-xs leading-relaxed text-[#ececf6] focus:outline-none focus:ring-2 focus:ring-ring"
             />
           )}
         </CardContent>

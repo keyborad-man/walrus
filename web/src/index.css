@@ -2,192 +2,273 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @font-face {
+  font-family: "Fredoka";
+  src: url("/fonts/fredoka-latin-ext.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Fredoka";
+  src: url("/fonts/fredoka-latin.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "ZCOOL KuaiLe";
+  src: url("/fonts/zcool-kuaile.ttf") format("truetype");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
   font-family: "Recursive";
   src: url("/fonts/recursive-latin-var.woff2") format("woff2");
-  font-weight: 300 1000;
+  font-weight: 300 900;
   font-style: oblique 0deg 15deg;
   font-display: swap;
 }
 
 /*
- * 营地夜色 (Night Camp)
- * Each cluster is a campfire: ember = lit / attention, moss = alive, moon = idle info,
- * health red = danger. Dark theme is a pine-forest night; light theme is cool daylight stone.
- * Text sits in parchment (dark) or forest ink (light).
+ * Walrus Collector Shelf (Character Goods Catalog)
+ * Light mode: warm cream stationery paper, deep indigo-navy ink, die-cut white vinyl sticker frames,
+ * pastel world shelf boards (blush, mint, sky, lilac, butter), and WCAG-AA berry-pink primary ribbons.
+ * Dark mode: cozy midnight indigo collector cabinet with warm cream ink and distinct velvet pastel boards.
  */
 :root {
   color-scheme: light;
-  --background: #eef1ec;
-  --foreground: #18272b;
-  --card: #f9faf7;
-  --card-foreground: #18272b;
+  --background: #fff7ea;
+  --foreground: #2a2f5a;
+  --card: #ffffff;
+  --card-foreground: #2a2f5a;
   --popover: #ffffff;
-  --popover-foreground: #18272b;
-  --surface-sidebar: #e4e9e3;
-  --surface-elevated: #e8ece6;
-  --surface-hover: #dde3dc;
-  --surface-input: #fbfcfa;
-  --surface-highlight: rgba(255, 255, 255, 0);
-  --surface-terminal: #0e181b;
-  --surface-terminal-border: #1f2f33;
-  --primary: #18272b;
-  --primary-foreground: #f4f1e8;
-  --secondary: #e5eae4;
-  --secondary-foreground: #2b3a3d;
-  --muted: #e8ece6;
-  --muted-foreground: #55666a;
-  --accent: #dde3dc;
-  --accent-foreground: #18272b;
-  --destructive: #b3372a;
+  --popover-foreground: #2a2f5a;
+  --surface-sidebar: #faf0dd;
+  --surface-elevated: #f5ecdc;
+  --surface-hover: #ede4ff;
+  --surface-input: #ffffff;
+  --surface-highlight: #ffffff;
+  --surface-terminal: #1b1e36;
+  --surface-terminal-border: #32375c;
+
+  /* WCAG AA >= 5.4:1 with white foreground */
+  --primary: #c42865;
+  --primary-hover: #ab1e55;
+  --primary-foreground: #ffffff;
+  --secondary: #f2ecfa;
+  --secondary-foreground: #2a2f5a;
+  --muted: #f4ebdc;
+  --muted-foreground: #535a80;
+  --accent: #ede4ff;
+  --accent-foreground: #2a2f5a;
+  --destructive: #c42340;
   --destructive-foreground: #ffffff;
-  --border: #d3dbd3;
-  --border-strong: #bcc8bf;
-  --input: #bfcac2;
-  --ring: #c06914;
-  --radius: 0.5rem;
-  /* Signature hues */
-  --ember: #c06914;
-  --ember-soft: rgba(224, 134, 31, 0.14);
-  --ember-glow: rgba(224, 134, 31, 0.16);
-  --season-autumn: #c46a1c;
-  --season-winter: #3f86a3;
-  --season-spring: #4f8a33;
-  --season-summer: #b98a12;
-  --phase-day: #d49a2a;
-  --phase-dusk: #b4483a;
-  --phase-night: #34507e;
-  /* DST Auth Campfire & Forest tokens (daylight stone) */
-  --dst-tree-far: #e1e7e0;
-  --dst-tree-mid: #d5ddd5;
-  --dst-tree-near: #c7d2c9;
-  --dst-tree-stroke: rgba(24, 39, 43, 0.12);
-  --dst-ember-core: rgba(224, 134, 31, 0.16);
-  --dst-ember-outer: rgba(224, 134, 31, 0.06);
-  --dst-spark: #c06914;
-  --dst-spark-warm: #b3372a;
-  --dst-moon: rgba(24, 39, 43, 0.14);
-  --dst-star: rgba(24, 39, 43, 0.24);
-  --dst-beam: rgba(192, 105, 20, 0.28);
+
+  --border: #e1d6c3;
+  --border-strong: #c3bdd9;
+  --ink-border: #2a2f5a;
+  --input: #cfc7de;
+  --ring: #c42865;
+  --radius: 0.75rem;
+
+  /* Brand & die-cut sticker shelf tokens */
+  --ember: #c42865;
+  --ember-soft: rgba(196, 40, 101, 0.14);
+  --ember-glow: rgba(255, 107, 167, 0.26);
+  --sticker-keyline: #ffffff;
+  --sticker-outer-border: #ddd2be;
+  --card-shadow: 0 8px 22px -12px rgba(42, 47, 90, 0.2), 0 2px 5px -2px rgba(42, 47, 90, 0.07);
+
+  /* Pastel shelf boards & WCAG-AA ribbon fills (>= 5.2:1 against white text) */
+  --shelf-blush: #ffe5ee;
+  --shelf-blush-border: #f0b0c7;
+  --shelf-blush-ribbon: #c42865;
+  --shelf-blush-ink: #821840;
+
+  --shelf-mint: #e2f6ec;
+  --shelf-mint-border: #9fd9be;
+  --shelf-mint-ribbon: #1e7a53;
+  --shelf-mint-ink: #124d34;
+
+  --shelf-sky: #e1f0ff;
+  --shelf-sky-border: #a2ccf5;
+  --shelf-sky-ribbon: #2564b8;
+  --shelf-sky-ink: #173f73;
+
+  --shelf-lilac: #ece3ff;
+  --shelf-lilac-border: #c3aff2;
+  --shelf-lilac-ribbon: #613cc2;
+  --shelf-lilac-ink: #3b2078;
+
+  --shelf-butter: #fff0b8;
+  --shelf-butter-border: #e7c966;
+  --shelf-butter-ribbon: #996200;
+  --shelf-butter-ink: #5e3d04;
+
+  --shelf-dormant: #ece6db;
+  --shelf-dormant-border: #d2cab9;
+  --shelf-dormant-ribbon: #5c607a;
+  --shelf-dormant-ink: #474d6b;
+
+  /* DST Seasons (>= 5.1:1 on pastel grounds) & Clock Phases */
+  --season-autumn: #a84414;
+  --season-winter: #1e5ca8;
+  --season-spring: #1a704b;
+  --season-summer: #946000;
+  --phase-day: #ebb134;
+  --phase-dusk: #dd5667;
+  --phase-night: #455999;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #111b1e;
-  --foreground: #e8e0cb;
-  --card: #172428;
-  --card-foreground: #e8e0cb;
-  --popover: #1a292d;
-  --popover-foreground: #e8e0cb;
-  --surface-sidebar: #0d1619;
-  --surface-elevated: #1c2c31;
-  --surface-hover: #223539;
-  --surface-input: #121e21;
-  --surface-highlight: rgba(255, 255, 255, 0);
-  --surface-terminal: #0a1214;
-  --surface-terminal-border: #1f3034;
-  --primary: #e8e0cb;
-  --primary-foreground: #111b1e;
-  --secondary: #1c2b2f;
-  --secondary-foreground: #d3ccb8;
-  --muted: #182529;
-  --muted-foreground: #8d9c98;
-  --accent: #223539;
-  --accent-foreground: #e8e0cb;
-  --destructive: #cf4a3b;
-  --destructive-foreground: #ffffff;
-  --border: #24363b;
-  --border-strong: #32484e;
-  --input: #2d4146;
-  --ring: #eca03a;
-  --ember: #eca03a;
-  --ember-soft: rgba(236, 160, 58, 0.14);
-  --ember-glow: rgba(236, 160, 58, 0.42);
-  --season-autumn: #e0893a;
-  --season-winter: #8fc6d8;
-  --season-spring: #93c56c;
-  --season-summer: #e9c14a;
-  --phase-day: #e4b44a;
-  --phase-dusk: #cf5a43;
-  --phase-night: #5a7fbf;
-  /* DST Auth Campfire & Forest tokens (pine-forest night) */
-  --dst-tree-far: #172629;
-  --dst-tree-mid: #111d20;
-  --dst-tree-near: #0a1316;
-  --dst-tree-stroke: rgba(232, 224, 203, 0.06);
-  --dst-ember-core: rgba(236, 140, 40, 0.2);
-  --dst-ember-outer: rgba(236, 160, 58, 0.08);
-  --dst-spark: #f0b65a;
-  --dst-spark-warm: #e0861f;
-  --dst-moon: rgba(232, 224, 203, 0.2);
-  --dst-star: rgba(232, 224, 203, 0.48);
-  --dst-beam: rgba(236, 160, 58, 0.36);
+  --background: #16182b;
+  --foreground: #f6f2ec;
+  --card: #1f233b;
+  --card-foreground: #f6f2ec;
+  --popover: #242844;
+  --popover-foreground: #f6f2ec;
+  --surface-sidebar: #121424;
+  --surface-elevated: #282c4a;
+  --surface-hover: #33385e;
+  --surface-input: #1a1d33;
+  --surface-highlight: #2f3459;
+  --surface-terminal: #0e101e;
+  --surface-terminal-border: #2e3357;
+
+  /* >= 7.8:1 dark ink on luminous berry ribbon */
+  --primary: #ff7eb3;
+  --primary-hover: #ff94c0;
+  --primary-foreground: #141628;
+  --secondary: #2a2f4f;
+  --secondary-foreground: #ece7f8;
+  --muted: #222642;
+  --muted-foreground: #acb0cf;
+  --accent: #362e5e;
+  --accent-foreground: #f6f2ec;
+  --destructive: #f4667b;
+  --destructive-foreground: #141628;
+
+  --border: #32375c;
+  --border-strong: #4c5385;
+  --ink-border: #8991c7;
+  --input: #3e446e;
+  --ring: #ff7eb3;
+
+  --ember: #ff7eb3;
+  --ember-soft: rgba(255, 126, 179, 0.16);
+  --ember-glow: rgba(255, 126, 179, 0.34);
+  --sticker-keyline: #282d4d;
+  --sticker-outer-border: #485082;
+  --card-shadow: 0 12px 28px -12px rgba(4, 5, 16, 0.72), 0 2px 5px rgba(4, 5, 16, 0.45);
+
+  /* Rich distinct velvet pastel boards in dark collector cabinet */
+  --shelf-blush: #391d34;
+  --shelf-blush-border: #824069;
+  --shelf-blush-ribbon: #ff85b7;
+  --shelf-blush-ink: #ffd4e6;
+
+  --shelf-mint: #15332d;
+  --shelf-mint-border: #2e7565;
+  --shelf-mint-ribbon: #6de0b0;
+  --shelf-mint-ink: #cdf8e6;
+
+  --shelf-sky: #162b47;
+  --shelf-sky-border: #35639c;
+  --shelf-sky-ribbon: #7ec2ff;
+  --shelf-sky-ink: #d6edff;
+
+  --shelf-lilac: #2a204d;
+  --shelf-lilac-border: #5e4ca6;
+  --shelf-lilac-ribbon: #c5abff;
+  --shelf-lilac-ink: #ebe1ff;
+
+  --shelf-butter: #362c1a;
+  --shelf-butter-border: #7d6630;
+  --shelf-butter-ribbon: #ffd670;
+  --shelf-butter-ink: #fff1c2;
+
+  --shelf-dormant: #1d2034;
+  --shelf-dormant-border: #353b5c;
+  --shelf-dormant-ribbon: #9ca2c7;
+  --shelf-dormant-ink: #b8bdd9;
+
+  --season-autumn: #f29d72;
+  --season-winter: #82c5ff;
+  --season-spring: #6de0b0;
+  --season-summer: #ffd670;
+  --phase-day: #f2c45a;
+  --phase-dusk: #f27e8d;
+  --phase-night: #8fa4ea;
 }
 
-/*
- * Remap Tailwind palettes used across pages onto the Night Camp hues, so status
- * colors (emerald = alive, amber = attention, red = danger, sky = info, slate = neutral)
- * stay harmonious without touching every page.
- */
+/* Harmonized Tailwind status palettes for every page in the app */
 @theme {
-  --color-emerald-50: #f2f7ec;
-  --color-emerald-100: #e1edd3;
-  --color-emerald-200: #c5dcab;
-  --color-emerald-300: #a7ca82;
-  --color-emerald-400: #8fbc66;
-  --color-emerald-500: #72a347;
-  --color-emerald-600: #588536;
-  --color-emerald-700: #44682b;
-  --color-emerald-800: #375225;
-  --color-emerald-900: #2d431f;
-  --color-emerald-950: #17240f;
+  --color-emerald-50: #e2f6ec;
+  --color-emerald-100: #c8eedc;
+  --color-emerald-200: #9fd9be;
+  --color-emerald-300: #6fd1a6;
+  --color-emerald-400: #45ba88;
+  --color-emerald-500: #249164;
+  --color-emerald-600: #1e7a53;
+  --color-emerald-700: #156242;
+  --color-emerald-800: #124d34;
+  --color-emerald-900: #0f3d2b;
+  --color-emerald-950: #09241a;
 
-  --color-amber-50: #fdf6ea;
-  --color-amber-100: #fae8c8;
-  --color-amber-200: #f5d08f;
-  --color-amber-300: #f0b65a;
-  --color-amber-400: #eca03a;
-  --color-amber-500: #e0861f;
-  --color-amber-600: #c06914;
-  --color-amber-700: #9a5015;
-  --color-amber-800: #7c4017;
-  --color-amber-900: #663617;
-  --color-amber-950: #3a1b08;
+  --color-amber-50: #fff7db;
+  --color-amber-100: #fff0b8;
+  --color-amber-200: #fce086;
+  --color-amber-300: #f7c954;
+  --color-amber-400: #ebb12d;
+  --color-amber-500: #cc8a10;
+  --color-amber-600: #996200;
+  --color-amber-700: #7d4f05;
+  --color-amber-800: #5e3d04;
+  --color-amber-900: #4c3106;
+  --color-amber-950: #301c04;
 
-  --color-red-50: #fcf1ef;
-  --color-red-100: #f9dfdb;
-  --color-red-200: #f3c0b8;
-  --color-red-300: #ec9a8f;
-  --color-red-400: #e27062;
-  --color-red-500: #cf4a3b;
-  --color-red-600: #b3372a;
-  --color-red-700: #942c22;
-  --color-red-800: #7a2820;
-  --color-red-900: #66261f;
-  --color-red-950: #37100c;
+  --color-red-50: #ffeff3;
+  --color-red-100: #ffe0e8;
+  --color-red-200: #ffc0d0;
+  --color-red-300: #fa94ae;
+  --color-red-400: #f06084;
+  --color-red-500: #d9325b;
+  --color-red-600: #c42340;
+  --color-red-700: #9e1b36;
+  --color-red-800: #821840;
+  --color-red-900: #6b152c;
+  --color-red-950: #3d0917;
 
-  --color-sky-50: #eff6f8;
-  --color-sky-100: #d9eaef;
-  --color-sky-200: #b7d6df;
-  --color-sky-300: #8fc6d8;
-  --color-sky-400: #68a7bc;
-  --color-sky-500: #4b8a9f;
-  --color-sky-600: #3c6f83;
-  --color-sky-700: #33596a;
-  --color-sky-800: #2e4956;
-  --color-sky-900: #2a3f49;
-  --color-sky-950: #172830;
+  --color-sky-50: #edf6ff;
+  --color-sky-100: #e1f0ff;
+  --color-sky-200: #bfe0ff;
+  --color-sky-300: #90c6ff;
+  --color-sky-400: #61a8f5;
+  --color-sky-500: #3377cc;
+  --color-sky-600: #2564b8;
+  --color-sky-700: #1d4e91;
+  --color-sky-800: #173f73;
+  --color-sky-900: #15335c;
+  --color-sky-950: #0f223d;
 
-  --color-slate-50: #f3f6f5;
-  --color-slate-100: #e5ebe9;
-  --color-slate-200: #cdd7d4;
-  --color-slate-300: #a9b8b4;
-  --color-slate-400: #82958f;
-  --color-slate-500: #657873;
-  --color-slate-600: #50615c;
-  --color-slate-700: #424f4c;
-  --color-slate-800: #38423f;
-  --color-slate-900: #2f3836;
-  --color-slate-950: #1b2321;
+  --color-slate-50: #f8f6fc;
+  --color-slate-100: #efecf7;
+  --color-slate-200: #ddd8ec;
+  --color-slate-300: #c2bbd8;
+  --color-slate-400: #9993b8;
+  --color-slate-500: #726e94;
+  --color-slate-600: #565378;
+  --color-slate-700: #413f61;
+  --color-slate-800: #2f2e4d;
+  --color-slate-900: #22223b;
+  --color-slate-950: #141526;
 }
 
 @theme inline {
@@ -212,7 +293,15 @@
   --color-ring: var(--ring);
   --color-ember: var(--ember);
   --font-sans:
-    "Recursive",
+    "Fredoka",
+    "ZCOOL KuaiLe",
+    "PingFang SC",
+    "Hiragino Maru Gothic ProN",
+    "Microsoft YaHei UI",
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  --font-body:
     -apple-system,
     BlinkMacSystemFont,
     "PingFang SC",
@@ -228,17 +317,18 @@
     Monaco,
     Consolas,
     monospace;
-  --radius-sm: calc(var(--radius) - 2px);
-  --radius-md: var(--radius);
-  --radius-lg: calc(var(--radius) + 2px);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-sm: 0.5rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 0.875rem;
 }
 
 @theme static {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-bounce: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --default-transition-duration: 150ms;
+  --default-transition-duration: 160ms;
   --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -248,9 +338,16 @@
   }
 
   body {
-    font-family: var(--font-sans);
-    font-variation-settings: "MONO" 0, "CASL" 0;
-    caret-color: var(--foreground);
+    font-family: var(--font-body);
+    background-color: var(--background);
+    /* Tactile soft stationery paper speckle (subtle warm pulp feel, never a grid) */
+    background-image:
+      radial-gradient(circle at 18% 24%, color-mix(in srgb, var(--shelf-blush-ribbon) 4.5%, transparent) 1px, transparent 1.5px),
+      radial-gradient(circle at 77% 63%, color-mix(in srgb, var(--shelf-lilac-ribbon) 4.5%, transparent) 1px, transparent 1.5px),
+      radial-gradient(circle at 46% 85%, color-mix(in srgb, var(--shelf-butter-ribbon) 5%, transparent) 1.2px, transparent 1.8px);
+    background-size: 97px 89px, 131px 113px, 163px 149px;
+    color: var(--foreground);
+    caret-color: var(--primary);
     text-rendering: optimizeLegibility;
   }
 
@@ -264,7 +361,7 @@
   }
 
   ::selection {
-    background: color-mix(in srgb, var(--ember) 30%, transparent);
+    background: color-mix(in srgb, var(--primary) 24%, transparent);
     color: var(--foreground);
   }
 
@@ -273,49 +370,87 @@
   }
 }
 
-/* Custom subtle scrollbars */
+/* Custom subtle themed scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--muted-foreground) 26%, transparent);
+  background: color-mix(in srgb, var(--foreground) 18%, transparent);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--muted-foreground) 48%, transparent);
+  background: color-mix(in srgb, var(--foreground) 34%, transparent);
 }
 
-/* Precision Instrument flat surfaces */
-.surface-card {
-  background-color: var(--card);
-  border: 1px solid var(--border);
-}
+@layer components {
+  /* Rounded display voice: self-hosted Fredoka (Latin/digits) + ZCOOL KuaiLe (Simplified Chinese) */
+  .font-display {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    letter-spacing: 0.005em;
+    font-variant-numeric: tabular-nums;
+  }
 
-.surface-interactive {
-  transition:
-    border-color 160ms var(--ease-out),
-    background-color 150ms ease,
-    transform 160ms var(--ease-out);
-}
+  /* Standard crisp stationery card */
+  .surface-card {
+    background-color: var(--card);
+    border: 1.5px solid var(--border);
+    box-shadow: var(--card-shadow);
+  }
 
-@media (hover: hover) and (pointer: fine) {
-  .surface-interactive:hover {
-    border-color: var(--border-strong);
+  /* Content card variant with crisp elevated keyline */
+  .sticker-card {
+    border: 1.5px solid var(--sticker-border, var(--sticker-outer-border));
+    box-shadow: var(--card-shadow);
+  }
+
+  /* Physical die-cut sticker frame: outer crisp white vinyl border wrapping an inner pastel board */
+  .sticker-outer {
+    background-color: var(--sticker-keyline);
+    padding: 5px;
+    border-radius: 24px;
+    border: 1.5px solid var(--sticker-outer-border);
+    box-shadow: var(--card-shadow);
+  }
+
+  .surface-interactive {
+    transition:
+      border-color 160ms var(--ease-out),
+      background-color 160ms ease,
+      box-shadow 180ms var(--ease-out),
+      transform 180ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .surface-interactive:hover {
+      border-color: var(--border-strong);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+    .surface-lift:hover {
+      transform: translateY(-2px);
+    }
+  }
+
+  /* Auth stationery organic multi-pastel sprinkle canvas (prime-offset non-grid scatter) */
+  .catalog-sprinkle-bg {
+    background-color: var(--background);
+    background-image:
+      radial-gradient(circle, color-mix(in srgb, var(--shelf-blush-ribbon) 24%, transparent) 2px, transparent 2.5px),
+      radial-gradient(circle, color-mix(in srgb, var(--shelf-mint-ribbon) 22%, transparent) 2.2px, transparent 2.7px),
+      radial-gradient(circle, color-mix(in srgb, var(--shelf-butter-ribbon) 26%, transparent) 2px, transparent 2.5px),
+      radial-gradient(circle, color-mix(in srgb, var(--shelf-lilac-ribbon) 22%, transparent) 2.2px, transparent 2.7px);
+    background-size: 113px 97px, 149px 131px, 127px 109px, 173px 139px;
+    background-position: 14px 22px, 68px 54px, 41px 86px, 95px 19px;
   }
 }
 
-@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  .surface-lift:hover {
-    transform: translateY(-2px);
-  }
-}
-
-/* Outdated mod card: an amber light runs around the edge so it stands out in a long list.
-   Reduced motion keeps only the static amber edge and glow. */
+/* Outdated mod card highlight */
 @property --mod-glow-angle {
   syntax: '<angle>';
   initial-value: 0deg;
@@ -324,8 +459,8 @@
 
 .mod-update-glow {
   position: relative;
-  border-color: color-mix(in srgb, var(--color-amber-500) 45%, var(--border));
-  box-shadow: 0 0 24px -6px color-mix(in srgb, var(--color-amber-500) 60%, transparent);
+  border-color: var(--shelf-butter-border);
+  box-shadow: 0 0 0 2px var(--sticker-keyline), 0 8px 20px -10px color-mix(in srgb, var(--shelf-butter-ribbon) 45%, transparent);
 }
 
 .mod-update-glow::before {
@@ -339,9 +474,9 @@
   background: conic-gradient(
     from var(--mod-glow-angle),
     transparent 0deg 240deg,
-    color-mix(in srgb, var(--color-amber-500) 70%, transparent) 295deg,
-    var(--color-amber-300) 330deg,
-    color-mix(in srgb, var(--color-amber-500) 70%, transparent) 345deg,
+    color-mix(in srgb, var(--shelf-butter-ribbon) 75%, transparent) 295deg,
+    var(--shelf-butter-border) 330deg,
+    color-mix(in srgb, var(--shelf-butter-ribbon) 75%, transparent) 345deg,
     transparent 360deg
   );
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
@@ -363,39 +498,20 @@
   }
 }
 
-/* Subtle neutral architectural grid for auth surfaces */
-.dst-campfire-bg {
-  background-image:
-    radial-gradient(color-mix(in srgb, var(--foreground) 7%, transparent) 1px, transparent 1px);
-  background-size: 24px 24px;
+/* Subtle authored shelf settle motion (single exponential ease-out from visible) */
+@keyframes shelf-settle {
+  from {
+    transform: translateY(6px);
+  }
+  to {
+    transform: translateY(0);
+  }
 }
 
-.dst-obsidian-grid {
-  background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--foreground) 3.5%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--foreground) 3.5%, transparent) 1px, transparent 1px);
-  background-size: 32px 32px;
-}
-
-.dst-ember-strip {
-  /* Retained as neutral no-op class for backwards compatibility */
-}
-
-/* Hand-lettered numerals: Recursive's casual axis echoes DST's brushwork */
-.font-display {
-  font-family: var(--font-sans);
-  font-variation-settings: "MONO" 0, "CASL" 1;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Quiet section label */
-.eyebrow {
-  font-size: 0.75rem;
-  line-height: 1rem;
-  font-weight: 500;
-  color: var(--muted-foreground);
+@media (prefers-reduced-motion: no-preference) {
+  .shelf-settle {
+    animation: shelf-settle 220ms var(--ease-out) both;
+  }
 }
 
 /* Live status subtle breathing ring */
@@ -406,7 +522,7 @@
   }
   75%,
   100% {
-    transform: scale(2.2);
+    transform: scale(2.15);
     opacity: 0;
   }
 }
@@ -429,17 +545,14 @@
   background: linear-gradient(
     90deg,
     color-mix(in srgb, var(--secondary) 92%, transparent) 25%,
-    color-mix(in srgb, var(--muted-foreground) 12%, var(--secondary)) 50%,
+    color-mix(in srgb, var(--foreground) 8%, var(--secondary)) 50%,
     color-mix(in srgb, var(--secondary) 92%, transparent) 75%
   );
   background-size: 200% 100%;
   animation: dst-shimmer 1.6s linear infinite;
 }
 
-/* No full-page fade-in on route switch */
-.dst-page-enter {
-  /* intentionally instant for snappy console-tool navigation */
-}
+.dst-page-enter {}
 
 @layer utilities {
   .pressable {
@@ -448,219 +561,28 @@
       background-color 150ms ease,
       border-color 150ms ease,
       box-shadow 150ms ease,
-      transform 140ms var(--ease-out),
-      scale 140ms var(--ease-out);
+      transform 150ms var(--ease-out),
+      scale 150ms var(--ease-out);
   }
 
   @media (prefers-reduced-motion: no-preference) {
     .pressable:active:not(:disabled) {
-      scale: 0.98;
+      scale: 0.975;
     }
   }
 }
 
-/* Auth page choreographed entrances & DST campfire atmosphere (GPU-composited only) */
-@keyframes auth-enter-lead {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes auth-enter-support {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes auth-enter-cta {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes auth-enter-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes auth-enter-scene {
-  from {
-    opacity: 0;
-    transform: scale(1.02);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes auth-horizon-sweep {
-  0% {
-    opacity: 0;
-    transform: translateX(-100%) scaleX(0.6);
-  }
-  35% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(100%) scaleX(1.1);
-  }
-}
-
-@keyframes auth-campfire-breathe {
-  0%,
-  100% {
-    opacity: 0.78;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  38% {
-    opacity: 1;
-    transform: translate3d(0, -5px, 0) scale(1.05);
-  }
-  68% {
-    opacity: 0.86;
-    transform: translate3d(0, -2px, 0) scale(1.015);
-  }
-}
-
-@keyframes auth-ember-rise {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 0, 0) scale(0.6);
-  }
-  18% {
-    opacity: var(--ember-op, 0.75);
-    transform: translate3d(var(--drift-x1, 8px), -35px, 0) scale(1);
-  }
-  75% {
-    opacity: var(--ember-op, 0.6);
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(var(--drift-x2, -12px), -180px, 0) scale(0.35);
-  }
-}
-
-@keyframes auth-firefly-float {
-  0%,
-  100% {
-    opacity: 0.15;
-    transform: translate3d(0, 0, 0) scale(0.85);
-  }
-  50% {
-    opacity: 0.85;
-    transform: translate3d(var(--fx, 10px), var(--fy, -12px), 0) scale(1.15);
-  }
-}
-
-@keyframes auth-star-twinkle {
-  0%,
-  100% {
-    opacity: 0.25;
-  }
-  50% {
-    opacity: 0.85;
-  }
-}
-
 @keyframes auth-form-shake {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  20% {
-    transform: translateX(-6px);
-  }
-  45% {
-    transform: translateX(5px);
-  }
-  70% {
-    transform: translateX(-3px);
-  }
-  88% {
-    transform: translateX(2px);
-  }
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  45% { transform: translateX(5px); }
+  70% { transform: translateX(-3px); }
+  88% { transform: translateX(2px); }
 }
 
 @keyframes auth-alert-enter {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.auth-enter-lead {
-  animation: auth-enter-lead 420ms var(--ease-out) 0ms both;
-}
-
-.auth-enter-support {
-  animation: auth-enter-support 380ms var(--ease-out) 70ms both;
-}
-
-.auth-enter-cta {
-  animation: auth-enter-cta 340ms var(--ease-out) 120ms both;
-}
-
-.auth-enter-fade {
-  animation: auth-enter-fade 520ms var(--ease-out) 0ms both;
-}
-
-.auth-enter-scene {
-  animation: auth-enter-scene 700ms var(--ease-out) 0ms both;
-}
-
-.auth-horizon-beam {
-  animation: auth-horizon-sweep 1100ms var(--ease-out) 120ms both;
-}
-
-.auth-campfire-breathe {
-  animation: auth-campfire-breathe 6.5s var(--ease-in-out) infinite;
-}
-
-.auth-ember-particle {
-  position: absolute;
-  border-radius: 9999px;
-  pointer-events: none;
-  animation: auth-ember-rise var(--dur, 7s) var(--ease-out) var(--delay, 0s) infinite;
-}
-
-.auth-firefly {
-  position: absolute;
-  border-radius: 9999px;
-  pointer-events: none;
-  animation: auth-firefly-float var(--dur, 5.5s) var(--ease-in-out) var(--delay, 0s) infinite;
-}
-
-.auth-star-twinkle {
-  animation: auth-star-twinkle var(--dur, 4.8s) ease-in-out var(--delay, 0s) infinite;
-}
-
-.auth-parallax {
-  transition: transform 320ms var(--ease-out);
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .auth-form-shake {
@@ -671,60 +593,9 @@
   animation: auth-alert-enter 180ms var(--ease-out) both;
 }
 
-.auth-logo-badge {
-  position: relative;
-  overflow: hidden;
-}
-
-.auth-logo-badge::after {
-  content: "";
-  position: absolute;
-  inset: -20%;
-  background: linear-gradient(115deg, transparent 36%, rgba(255, 255, 255, 0.26) 50%, transparent 64%);
-  transform: translateX(-130%);
-  transition: transform 560ms var(--ease-out);
-  pointer-events: none;
-}
-
-.auth-btn-arrow {
-  transition: transform 180ms var(--ease-out);
-}
-
-.auth-btn-sheen {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.18) 50%, transparent 65%);
-  transform: translateX(-120%);
-  transition: transform 520ms var(--ease-out);
-}
-
-.dark .auth-btn-sheen {
-  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.3) 50%, transparent 65%);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .auth-logo-badge:hover::after {
-    transform: translateX(130%);
-  }
-
-  .auth-submit-btn:hover:not(:disabled) .auth-btn-arrow {
-    transform: translateX(3px);
-  }
-
-  .auth-submit-btn:hover:not(:disabled) .auth-btn-sheen {
-    transform: translateX(120%);
-  }
-}
-
 @keyframes reduced-motion-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.45;
-  }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -750,32 +621,9 @@
     animation: reduced-motion-pulse 1.8s ease-in-out infinite !important;
   }
 
-  .auth-enter-lead,
-  .auth-enter-support,
-  .auth-enter-cta,
-  .auth-enter-scene,
-  .auth-alert-enter {
-    animation: auth-enter-fade 200ms ease both !important;
-    animation-delay: 0ms !important;
-  }
-
-  .auth-horizon-beam,
-  .auth-campfire-breathe,
-  .auth-ember-particle,
-  .auth-firefly,
-  .auth-star-twinkle,
-  .auth-form-shake {
+  .auth-form-shake,
+  .auth-alert-enter,
+  .shelf-settle {
     animation: none !important;
-  }
-
-  .auth-ember-particle {
-    opacity: 0.35 !important;
-  }
-
-  .auth-parallax,
-  .auth-logo-badge::after,
-  .auth-btn-arrow,
-  .auth-btn-sheen {
-    transition-duration: 0.01ms !important;
   }
 }

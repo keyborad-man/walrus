@@ -44,6 +44,14 @@ import { QueryErrorCard } from '@/components/QueryErrorCard'
 import { CharacterAvatar } from '@/components/CharacterAvatar'
 import type { ShardStatus } from '@/types/api'
 
+const AVATAR_TINTS = [
+  'var(--shelf-blush)',
+  'var(--shelf-lilac)',
+  'var(--shelf-mint)',
+  'var(--shelf-butter)',
+  'var(--shelf-sky)',
+]
+
 export function ClusterOverviewPage() {
   const { id = '' } = useParams<{ id: string }>()
   const { t, i18n } = useTranslation()
@@ -184,6 +192,30 @@ export function ClusterOverviewPage() {
   const hasWorldClock = Boolean(
     cluster.world_info.season && cluster.world_info.season !== 'unknown' && cluster.world_info.day > 0,
   )
+  const seasonBg =
+    cluster.world_info.season === 'winter'
+      ? 'var(--shelf-sky)'
+      : cluster.world_info.season === 'spring'
+        ? 'var(--shelf-mint)'
+        : cluster.world_info.season === 'summer'
+          ? 'var(--shelf-butter)'
+          : 'var(--shelf-lilac)'
+  const seasonBorder =
+    cluster.world_info.season === 'winter'
+      ? 'var(--shelf-sky-border)'
+      : cluster.world_info.season === 'spring'
+        ? 'var(--shelf-mint-border)'
+        : cluster.world_info.season === 'summer'
+          ? 'var(--shelf-butter-border)'
+          : 'var(--shelf-lilac-border)'
+  const seasonInk =
+    cluster.world_info.season === 'winter'
+      ? 'var(--shelf-sky-ink)'
+      : cluster.world_info.season === 'spring'
+        ? 'var(--shelf-mint-ink)'
+        : cluster.world_info.season === 'summer'
+          ? 'var(--shelf-butter-ink)'
+          : 'var(--shelf-lilac-ink)'
   const seasonColor = `var(--season-${['winter', 'spring', 'summer'].includes(cluster.world_info.season) ? cluster.world_info.season : 'autumn'})`
   const showSeparateId = Boolean(
     cluster.cluster_ini.cluster_name && cluster.cluster_ini.cluster_name !== cluster.cluster_id,
@@ -262,7 +294,7 @@ export function ClusterOverviewPage() {
         subtitle={headerSub || undefined}
         badge={
           showSeparateId ? (
-            <Badge variant="secondary" className="font-mono text-[11px]">
+            <Badge variant="default" className="font-mono text-[11px]">
               {cluster.cluster_id}
             </Badge>
           ) : undefined
@@ -298,20 +330,20 @@ export function ClusterOverviewPage() {
         }
       />
 
-      {/* Single-Line Actionable Missing-Token Warning */}
+      {/* Missing-Token Warning */}
       {!cluster.has_cluster_token && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-3.5 py-2.5 text-[13px] text-muted-foreground"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[1.5px] border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)] px-4 py-3 text-[13px] font-semibold text-[var(--shelf-butter-ink)]"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="h-[7px] w-[7px] rounded-full bg-amber-500 shrink-0" aria-hidden="true" />
-            <span className="text-foreground/90">{t('overview.tokenMissingBanner')}</span>
+            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{t('overview.tokenMissingBanner')}</span>
           </div>
           {canOperate && (
             <Link
               to={`/clusters/${encodeURIComponent(id)}/config`}
-              className="inline-flex items-center gap-1 text-[13px] font-medium text-foreground hover:opacity-80 transition-opacity shrink-0"
+              className="inline-flex items-center gap-1 rounded-full bg-card border border-[var(--ink-border)]/70 px-3 py-1 text-xs font-semibold text-foreground hover:bg-[var(--surface-hover)] transition-colors shrink-0"
             >
               <span>{t('overview.goConfigureToken')}</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -320,19 +352,20 @@ export function ClusterOverviewPage() {
         </div>
       )}
 
-      {/* Unified Overview Summary Strip: World Clock + Dual-World Internal Link */}
-      <section className="rounded-[10px] surface-card overflow-hidden">
-        <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-border">
-          {/* Left: World Clock */}
-          <div className="relative lg:col-span-5 p-5 flex flex-col justify-between gap-4">
-            {hasWorldClock && (
-              <span
-                aria-hidden="true"
-                className="absolute left-0 top-5 bottom-5 w-[3px] rounded-r-full"
-                style={{ background: seasonColor }}
-              />
-            )}
-            <div className="text-xs text-muted-foreground">{t('overview.worldClockTitle')}</div>
+      {/* Unified Collector Summary Strip: Season Clock + Dual-World Internal Link */}
+      <section className="relative sticker-outer">
+        <div
+          className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-dashed divide-[var(--border-strong)] rounded-[18px] border-[1.5px] overflow-hidden bg-card"
+          style={{ borderColor: seasonBorder }}
+        >
+          {/* Left: Season-Tinted World Clock */}
+          <div
+            className="relative lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between gap-4"
+            style={{ backgroundColor: seasonBg }}
+          >
+            <div className="text-xs font-semibold" style={{ color: seasonInk }}>
+              {t('overview.worldClockTitle')}
+            </div>
             <div className="flex items-center gap-5">
               <DSTClockHeroDial
                 day={hasWorldClock ? cluster.world_info.day : undefined}
@@ -340,51 +373,48 @@ export function ClusterOverviewPage() {
                 season={cluster.world_info.season}
                 className="h-24 w-24 sm:h-28 sm:w-28 shrink-0"
               />
-              <div className="min-w-0 space-y-1.5 flex-1">
+              <div className="min-w-0 space-y-2 flex-1">
                 {hasWorldClock ? (
                   <>
-                    <div className="text-lg font-semibold tracking-[-0.02em] text-foreground tabular-nums">
+                    <div className="font-display text-xl font-bold text-foreground tabular-nums">
                       <span style={{ color: seasonColor }}>
                         {t(`dashboard.seasons.${cluster.world_info.season}`, cluster.world_info.season)}
                       </span>
-                      <span className="mx-1.5 text-muted-foreground font-normal">·</span>
+                      <span className="mx-1.5 opacity-45 font-normal">·</span>
                       {t('dashboard.day', { day: cluster.world_info.day })}
                     </div>
-                    <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-1.5">
+                    <div className="text-xs font-semibold flex flex-wrap items-center gap-1.5" style={{ color: seasonInk }}>
                       {cluster.world_info.phase && cluster.world_info.phase !== 'unknown' && (
-                        <span className="text-foreground/85">
+                        <span className="rounded-full bg-card/90 px-2.5 py-0.5 border border-border text-foreground">
                           {t(`dashboard.phases.${cluster.world_info.phase}`, cluster.world_info.phase)}
                         </span>
                       )}
                       {cluster.world_info.remaining_days_in_season > 0 && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="tabular-nums">
-                            {t('overview.seasonRemaining', { days: cluster.world_info.remaining_days_in_season })}
-                          </span>
-                        </>
+                        <span className="tabular-nums">
+                          {t('overview.seasonRemaining', { days: cluster.world_info.remaining_days_in_season })}
+                        </span>
                       )}
                     </div>
                   </>
                 ) : (
                   <>
-                    <div className="text-sm font-semibold text-foreground">{t('overview.worldStandby')}</div>
-                    <p className="text-xs text-muted-foreground leading-relaxed text-pretty">
+                    <div className="font-display text-base font-bold text-foreground">{t('overview.worldStandby')}</div>
+                    <p className="text-xs leading-relaxed text-pretty" style={{ color: seasonInk }}>
                       {t('overview.worldStandbyDesc')}
                     </p>
                   </>
                 )}
 
-                <div className="pt-2 space-y-1.5">
-                  <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
+                <div className="pt-1 space-y-1.5">
+                  <div className="flex items-center justify-between text-xs font-semibold text-foreground/80 tabular-nums">
                     <span>{t('overview.capacityLabel')}</span>
                     <span className="font-mono text-foreground">
                       {onlinePlayersCount} / {maxPlayers}
                     </span>
                   </div>
-                  <div className="h-[3px] w-full rounded-full bg-secondary overflow-hidden">
+                  <div className="h-2 w-full rounded-full bg-card/85 border border-border overflow-hidden">
                     <div
-                      className="h-full w-full origin-left bg-foreground/70 [transition:transform_250ms_var(--ease-out)]"
+                      className="h-full w-full origin-left rounded-full bg-primary [transition:transform_250ms_var(--ease-out)]"
                       style={{ transform: `scaleX(${playerRatio})` }}
                     />
                   </div>
@@ -393,23 +423,24 @@ export function ClusterOverviewPage() {
             </div>
           </div>
 
-          {/* Right: Dual-World Topology (Flat, No Card-Inside-Card) */}
-          <div className="lg:col-span-7 p-5 flex flex-col justify-between gap-4">
+          {/* Right: Dual-World Topology */}
+          <div className="lg:col-span-7 p-5 sm:p-6 flex flex-col justify-between gap-4 bg-card">
             <div className="flex flex-wrap items-center justify-between gap-1.5">
-              <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Link2 className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-1.5 font-display text-[14px] font-bold text-foreground">
+                <Link2 className="h-4 w-4 text-primary" />
                 {t('overview.shardLinkLabel')}
               </span>
-              <span className="text-[11.5px] text-muted-foreground">
+              <Badge variant={cluster.meta.caves_enabled ? 'info' : 'secondary'}>
                 {cluster.meta.caves_enabled ? t('overview.shardLinkSynced') : t('common.singleWorld')}
-              </span>
+              </Badge>
             </div>
 
             {cluster.meta.caves_enabled && cluster.caves_status ? (
               <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-3">
                 <TopologyNode
-                  icon={<Trees className="h-3.5 w-3.5 text-muted-foreground" />}
+                  icon={<Trees className="h-4 w-4 text-[var(--shelf-mint-ink)]" />}
                   title={t('common.masterShort')}
+                  tint="mint"
                   port={cluster.master_server_ini.server_port}
                   connectCmd={
                     cluster.master_server_ini.server_port > 0
@@ -426,26 +457,26 @@ export function ClusterOverviewPage() {
                 <div className="flex sm:flex-col items-center justify-center gap-1.5 px-1">
                   <div
                     className={cn(
-                      'h-px w-8 sm:w-12',
+                      'h-[2px] w-8 sm:w-12 rounded-full',
                       masterRunning && cavesRunning
-                        ? 'bg-emerald-500/60'
+                        ? 'bg-[var(--shelf-mint-ribbon)]'
                         : anyActive
-                          ? 'bg-amber-500/50'
+                          ? 'bg-[var(--shelf-butter-ribbon)]'
                           : 'bg-border',
                     )}
                     aria-hidden="true"
                   />
-                  <div className="inline-flex items-center gap-1 rounded-md border border-border bg-[var(--surface-elevated)] px-2 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums whitespace-nowrap">
+                  <div className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-[var(--shelf-lilac-border)] bg-[var(--shelf-lilac)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--shelf-lilac-ink)] tabular-nums whitespace-nowrap">
                     <span>{t('overview.shardLinkInternalTag')}</span>
-                    <span className="text-foreground">:{cluster.cluster_ini.master_port}</span>
+                    <span>:{cluster.cluster_ini.master_port}</span>
                   </div>
                   <div
                     className={cn(
-                      'h-px w-8 sm:hidden',
+                      'h-[2px] w-8 sm:hidden rounded-full',
                       masterRunning && cavesRunning
-                        ? 'bg-emerald-500/60'
+                        ? 'bg-[var(--shelf-mint-ribbon)]'
                         : anyActive
-                          ? 'bg-amber-500/50'
+                          ? 'bg-[var(--shelf-butter-ribbon)]'
                           : 'bg-border',
                     )}
                     aria-hidden="true"
@@ -453,8 +484,9 @@ export function ClusterOverviewPage() {
                 </div>
 
                 <TopologyNode
-                  icon={<Mountain className="h-3.5 w-3.5 text-muted-foreground" />}
+                  icon={<Mountain className="h-4 w-4 text-[var(--shelf-sky-ink)]" />}
                   title={t('common.cavesShort')}
+                  tint="sky"
                   port={cluster.caves_server_ini?.server_port ?? 0}
                   connectCmd={
                     (cluster.caves_server_ini?.server_port ?? 0) > 0
@@ -471,8 +503,9 @@ export function ClusterOverviewPage() {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 items-center gap-3">
                 <TopologyNode
-                  icon={<Trees className="h-3.5 w-3.5 text-muted-foreground" />}
+                  icon={<Trees className="h-4 w-4 text-[var(--shelf-mint-ink)]" />}
                   title={t('common.masterShort')}
+                  tint="mint"
                   port={cluster.master_server_ini.server_port}
                   connectCmd={
                     cluster.master_server_ini.server_port > 0
@@ -485,7 +518,7 @@ export function ClusterOverviewPage() {
                   }
                   status={cluster.master_status}
                 />
-                <div className="rounded-lg border border-dashed border-border px-3.5 py-3 text-xs text-muted-foreground leading-relaxed text-pretty">
+                <div className="rounded-2xl border-[1.5px] border-dashed border-[var(--border-strong)] bg-[var(--surface-elevated)]/55 px-4 py-3.5 text-xs text-muted-foreground leading-relaxed text-pretty">
                   {t('overview.singleWorldNode')}
                 </div>
               </div>
@@ -495,11 +528,12 @@ export function ClusterOverviewPage() {
       </section>
 
       {/* Dual-World Shard Process Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <ShardCard
           clusterId={id}
           title={t('common.master')}
-          icon={<Trees className="h-4 w-4 text-muted-foreground" />}
+          tint="mint"
+          icon={<Trees className="h-4 w-4 text-[var(--shelf-mint-ink)]" />}
           status={cluster.master_status}
           port={cluster.master_server_ini.server_port}
           connectCmd={
@@ -522,7 +556,8 @@ export function ClusterOverviewPage() {
           <ShardCard
             clusterId={id}
             title={t('common.caves')}
-            icon={<Mountain className="h-4 w-4 text-muted-foreground" />}
+            tint="sky"
+            icon={<Mountain className="h-4 w-4 text-[var(--shelf-sky-ink)]" />}
             status={cluster.caves_status}
             port={cluster.caves_server_ini?.server_port ?? 0}
             connectCmd={
@@ -545,12 +580,12 @@ export function ClusterOverviewPage() {
       </div>
 
       {/* Quick Actions & Online Players */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <Card sticker>
           <CardHeader className="pb-3">
             <CardTitle>{t('overview.quickActions')}</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3.5">
+          <CardContent className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 size="sm"
@@ -561,7 +596,6 @@ export function ClusterOverviewPage() {
                 <Save className="h-3.5 w-3.5" />
                 {t('overview.saveWorld')}
               </Button>
-              <span className="h-4 w-px bg-border mx-0.5 hidden sm:inline-block" aria-hidden="true" />
               <Button
                 size="sm"
                 variant="warning"
@@ -602,41 +636,46 @@ export function ClusterOverviewPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card sticker>
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center justify-between gap-2 tabular-nums">
               <span className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-muted-foreground" />
+                <Users className="h-4 w-4 text-primary" />
                 {t('overview.onlinePlayers')}
               </span>
-              <span className="font-mono text-xs font-normal text-muted-foreground">
+              <Badge variant="success" className="font-mono">
                 {onlinePlayersCount} / {maxPlayers}
-              </span>
+              </Badge>
             </CardTitle>
           </CardHeader>
           <CardContent>
             {onlinePlayersCount === 0 ? (
               <EmptyState compact icon={<Users className="h-4 w-4" />} title={t('overview.noPlayers')} />
             ) : (
-              <div className="divide-y divide-border">
-                {cluster.world_info.online_players.map((p) => (
+              <div className="divide-y divide-dashed divide-border">
+                {cluster.world_info.online_players.map((p, idx) => (
                   <div
                     key={p.ku_id}
                     className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-2 text-[13px]"
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <CharacterAvatar prefab={p.prefab} name={p.name} />
+                    <div className="flex items-center gap-3 min-w-0">
+                      <CharacterAvatar
+                        prefab={p.prefab}
+                        name={p.name}
+                        ringBg={AVATAR_TINTS[idx % AVATAR_TINTS.length]}
+                        className="h-9 w-9"
+                      />
                       <div className="min-w-0">
-                        <div className="font-medium leading-tight truncate">{p.name}</div>
+                        <div className="font-semibold leading-tight truncate">{p.name}</div>
                         <div className="flex items-center gap-1 text-[11.5px] font-mono text-muted-foreground">
                           <span className="truncate">{p.ku_id}</span>
                           <CopyButton value={p.ku_id} />
                         </div>
                       </div>
                     </div>
-                    <span className="text-xs text-muted-foreground tabular-nums shrink-0">
+                    <Badge variant="default" className="shrink-0 tabular-nums">
                       {formatCharacterName(p.prefab, isEn)} · {t('dashboard.day', { day: p.age })}
-                    </span>
+                    </Badge>
                   </div>
                 ))}
               </div>
@@ -647,15 +686,15 @@ export function ClusterOverviewPage() {
 
       {/* Collapsible Danger Zone */}
       {isAdmin && (
-        <div className="rounded-[10px] border border-border bg-card">
+        <div className="rounded-[18px] border-[1.5px] border-[var(--shelf-blush-border)] bg-card overflow-hidden">
           <button
             type="button"
             aria-expanded={dangerExpanded}
             onClick={() => setDangerExpanded((v) => !v)}
-            className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[10px] cursor-pointer transition-colors"
+            className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left text-xs font-semibold text-[var(--shelf-blush-ink)] hover:bg-[var(--shelf-blush)]/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer transition-colors"
           >
             <span className="flex items-center gap-2">
-              <Trash2 className="h-3.5 w-3.5 text-red-700 dark:text-red-400" />
+              <Trash2 className="h-4 w-4" />
               <span>{t('overview.dangerZone')}</span>
             </span>
             <ChevronDown
@@ -664,10 +703,10 @@ export function ClusterOverviewPage() {
           </button>
 
           <CollapsibleContent open={dangerExpanded}>
-            <div className="border-t border-border px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="border-t border-dashed border-[var(--shelf-blush-border)] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[var(--shelf-blush)]/30">
               <p className="text-xs text-muted-foreground leading-relaxed max-w-2xl">{t('overview.dangerZoneDesc')}</p>
               <Button
-                variant="dangerOutline"
+                variant="destructive"
                 size="sm"
                 className="shrink-0 self-start sm:self-auto"
                 disabled={deleteMut.isPending}
@@ -734,29 +773,44 @@ export function ClusterOverviewPage() {
 function TopologyNode({
   icon,
   title,
+  tint,
   port,
   connectCmd,
   status,
 }: {
   icon: React.ReactNode
   title: string
+  tint: 'mint' | 'sky'
   port: number
   connectCmd?: string
   status: ShardStatus
 }) {
   const { t } = useTranslation()
   const active = status.state === 'running' || status.state === 'starting'
+  const crashed = status.state === 'crashed'
+
   return (
-    <div className="rounded-lg border border-border bg-[var(--surface-elevated)]/55 p-3 space-y-2">
+    <div
+      className={cn(
+        'rounded-2xl border-[1.5px] p-3.5 space-y-2.5',
+        crashed
+          ? 'border-[var(--shelf-blush-border)] bg-[var(--shelf-blush)]/70'
+          : active
+            ? tint === 'mint'
+              ? 'border-[var(--shelf-mint-border)] bg-[var(--shelf-mint)]/65'
+              : 'border-[var(--shelf-sky-border)] bg-[var(--shelf-sky)]/65'
+            : 'border-border bg-[var(--surface-elevated)]/65',
+      )}
+    >
       <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+        <span className="flex items-center gap-1.5 font-display text-[13px] font-bold text-foreground">
           {icon}
           <span>{title}</span>
         </span>
         <ShardStateBadge state={status.state} />
       </div>
       <div className="flex items-center justify-between gap-2 text-[11.5px] font-mono tabular-nums text-muted-foreground">
-        <span className="inline-flex items-center gap-0.5 text-foreground">
+        <span className="inline-flex items-center gap-0.5 font-semibold text-foreground">
           :{port || '-'}
           {connectCmd && <CopyButton value={connectCmd} label={`${t('common.copyConnectCmd')}: ${connectCmd}`} />}
         </span>
@@ -769,6 +823,7 @@ function TopologyNode({
 function ShardCard({
   clusterId,
   title,
+  tint,
   icon,
   status,
   port,
@@ -782,6 +837,7 @@ function ShardCard({
 }: {
   clusterId: string
   title: string
+  tint: 'mint' | 'sky'
   icon: React.ReactNode
   status: ShardStatus
   port: number
@@ -795,9 +851,21 @@ function ShardCard({
 }) {
   const { t } = useTranslation()
   const active = status.state === 'running' || status.state === 'starting'
+  const crashed = status.state === 'crashed'
 
   return (
-    <Card>
+    <Card
+      sticker
+      style={{
+        ['--sticker-border' as string]: crashed
+          ? 'var(--shelf-blush-border)'
+          : active
+            ? tint === 'mint'
+              ? 'var(--shelf-mint-border)'
+              : 'var(--shelf-sky-border)'
+            : 'var(--border)',
+      }}
+    >
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between gap-3">
           <CardTitle className="flex items-center gap-2">
@@ -808,10 +876,10 @@ function ShardCard({
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 border-y border-border py-3 text-xs tabular-nums">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface-elevated)]/55 p-3.5 text-xs tabular-nums">
           <div>
             <div className="text-[11px] text-muted-foreground">{t('overview.port')}</div>
-            <div className="mt-1 font-mono font-medium text-foreground flex items-center gap-0.5">
+            <div className="mt-1 font-mono font-semibold text-foreground flex items-center gap-0.5">
               <span>{port || '-'}</span>
               {connectCmd && <CopyButton value={connectCmd} label={`${t('common.copyConnectCmd')}: ${connectCmd}`} />}
             </div>
@@ -820,7 +888,7 @@ function ShardCard({
             <div className="text-[11px] text-muted-foreground flex items-center gap-1">
               <Clock className="h-3 w-3 shrink-0" /> {t('overview.uptime')}
             </div>
-            <div className="mt-1 font-mono font-medium text-foreground">
+            <div className="mt-1 font-mono font-semibold text-foreground">
               {active ? formatUptime(status.uptime_sec) : '-'}
             </div>
           </div>
@@ -828,7 +896,7 @@ function ShardCard({
             <div className="text-[11px] text-muted-foreground flex items-center gap-1">
               <Cpu className="h-3 w-3 shrink-0" /> {t('overview.cpu')}
             </div>
-            <div className="mt-1 font-mono font-medium text-foreground">
+            <div className="mt-1 font-mono font-semibold text-foreground">
               {active ? `${status.cpu_percent}%` : '-'}
             </div>
           </div>
@@ -836,19 +904,22 @@ function ShardCard({
             <div className="text-[11px] text-muted-foreground flex items-center gap-1">
               <MemoryStick className="h-3 w-3 shrink-0" /> {t('overview.memory')}
             </div>
-            <div className="mt-1 font-mono font-medium text-foreground">
+            <div className="mt-1 font-mono font-semibold text-foreground">
               {active ? `${Math.round(status.memory_mb)} MB` : '-'}
             </div>
           </div>
         </div>
 
         {status.last_error && (
-          <div role="alert" className="rounded-lg border border-red-500/30 bg-red-500/8 p-3.5 space-y-2.5 text-xs">
-            <div className="flex items-start gap-2 text-red-800 dark:text-red-300">
-              <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+          <div
+            role="alert"
+            className="rounded-2xl border-[1.5px] border-[var(--shelf-blush-border)] bg-[var(--shelf-blush)]/75 p-3.5 space-y-2.5 text-xs"
+          >
+            <div className="flex items-start gap-2 text-[var(--shelf-blush-ink)]">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
               <div className="min-w-0 space-y-1">
-                <div className="font-semibold">{t('overview.crashHelpTitle')}</div>
-                <div className="font-mono break-words text-red-700 dark:text-red-300/90">{status.last_error}</div>
+                <div className="font-bold">{t('overview.crashHelpTitle')}</div>
+                <div className="font-mono break-words opacity-90">{status.last_error}</div>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -897,7 +968,9 @@ function ShardCard({
               </>
             )}
             {status.pid > 0 && (
-              <span className="ml-auto text-xs font-mono text-muted-foreground tabular-nums">PID {status.pid}</span>
+              <span className="ml-auto rounded-full bg-[var(--surface-elevated)] px-2.5 py-0.5 text-[11px] font-mono font-semibold text-muted-foreground tabular-nums">
+                PID {status.pid}
+              </span>
             )}
           </div>
         )}

@@ -126,7 +126,6 @@ export function UsersPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow={t('nav.system')}
         title={t('users.title')}
         subtitle={t('users.subtitle')}
         actions={
@@ -183,7 +182,7 @@ export function UsersPage() {
                             variant="ghost"
                             aria-label={`${t('common.delete')} ${u.username}`}
                             title={t('common.delete')}
-                            className="text-red-700 hover:bg-red-600/12 dark:text-red-400 dark:hover:bg-red-500/12"
+                            className="text-[var(--shelf-blush-ribbon)] hover:bg-[var(--shelf-blush)] hover:text-[var(--shelf-blush-ink)]"
                             onClick={() => setDeleteTarget(u)}
                           >
                             <Trash2 className="h-4 w-4" />
@@ -214,18 +213,18 @@ export function UsersPage() {
               <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                      <th className="pb-3 pr-4 font-medium">{t('auth.username')}</th>
-                      <th className="pb-3 pr-4 font-medium">{t('users.role')}</th>
-                      <th className="pb-3 pr-4 font-medium">{t('users.clusterScope')}</th>
-                      <th className="pb-3 pr-4 font-medium">{t('common.status')}</th>
-                      <th className="pb-3 pr-4 font-medium">{t('backups.createdAt')}</th>
-                      <th className="pb-3 text-right font-medium">{t('common.actions')}</th>
+                    <tr className="border-b border-dashed border-[var(--border-strong)] text-left text-xs text-muted-foreground">
+                      <th className="pb-3 pr-4 font-semibold">{t('auth.username')}</th>
+                      <th className="pb-3 pr-4 font-semibold">{t('users.role')}</th>
+                      <th className="pb-3 pr-4 font-semibold">{t('users.clusterScope')}</th>
+                      <th className="pb-3 pr-4 font-semibold">{t('common.status')}</th>
+                      <th className="pb-3 pr-4 font-semibold">{t('backups.createdAt')}</th>
+                      <th className="pb-3 text-right font-semibold">{t('common.actions')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {users.map((u) => (
-                      <tr key={u.id} className="hover:bg-secondary/30">
+                      <tr key={u.id} className="hover:bg-[var(--surface-hover)]/45 transition-colors">
                         <td className="py-3 pr-4 font-medium">{u.username}</td>
                         <td className="py-3 pr-4">
                           <Badge variant={u.role === 'admin' ? 'default' : u.role === 'operator' ? 'info' : 'secondary'}>
@@ -270,7 +269,7 @@ export function UsersPage() {
                                 variant="ghost"
                                 aria-label={`${t('common.delete')} ${u.username}`}
                                 title={t('common.delete')}
-                                className="text-red-700 hover:bg-red-600/12 dark:text-red-400 dark:hover:bg-red-500/12"
+                                className="text-[var(--shelf-blush-ribbon)] hover:bg-[var(--shelf-blush)] hover:text-[var(--shelf-blush-ink)]"
                                 onClick={() => setDeleteTarget(u)}
                               >
                                 <Trash2 className="h-4 w-4" />
@@ -307,9 +306,9 @@ export function UsersPage() {
           {(createMut.error || updateMut.error) && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-lg border border-red-600/35 bg-red-600/10 px-3.5 py-2.5 text-xs text-red-900 dark:border-red-500/35 dark:text-red-200"
+              className="flex items-start gap-2 rounded-2xl border-[1.5px] border-[var(--shelf-blush-border)] bg-[var(--shelf-blush)] px-3.5 py-2.5 text-xs text-[var(--shelf-blush-ink)]"
             >
-              <AlertTriangle className="h-4 w-4 text-red-700 dark:text-red-400 shrink-0 mt-0.5" />
+              <AlertTriangle className="h-4 w-4 text-[var(--shelf-blush-ribbon)] shrink-0 mt-0.5" />
               <span className="break-words">{(createMut.error || updateMut.error)?.message}</span>
             </div>
           )}
@@ -347,7 +346,7 @@ export function UsersPage() {
           {editing && currentUser?.id !== editing.id && (
             <label
               htmlFor="usr-disabled"
-              className="flex items-center justify-between rounded-lg border border-border p-3 cursor-pointer"
+              className="flex items-center justify-between rounded-2xl border-[1.5px] border-border bg-[var(--surface-elevated)]/45 p-3 cursor-pointer"
             >
               <span className="text-sm">{t('users.disableAccount')}</span>
               <Switch
@@ -360,8 +359,8 @@ export function UsersPage() {
           )}
 
           {role !== 'admin' && clusters.length > 0 && (
-            <div className="space-y-2 border-t border-border pt-4">
-              <div className="text-xs font-semibold">{t('users.clusterScope')}</div>
+            <div className="space-y-2 border-t border-dashed border-[var(--border-strong)] pt-4">
+              <div className="font-display text-xs font-semibold text-foreground">{t('users.clusterScope')}</div>
               <p className="text-xs text-muted-foreground leading-relaxed">{t('users.clusterScopeHint')}</p>
               <div className="space-y-2 pt-1">
                 {clusters.map((c) => (

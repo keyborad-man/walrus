@@ -288,7 +288,7 @@ export function ClusterBackupsPage() {
             variant="ghost"
             aria-label={`${t('common.delete')} ${b.filename}`}
             title={t('common.delete')}
-            className="text-red-700 hover:bg-red-600/12 dark:text-red-400 dark:hover:bg-red-500/12"
+            className="text-[var(--shelf-blush-ribbon)] hover:bg-[var(--shelf-blush)] hover:text-[var(--shelf-blush-ink)]"
             disabled={deleteMut.isPending}
             onClick={() => setDeleteBackupTarget(b)}
           >
@@ -301,7 +301,7 @@ export function ClusterBackupsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow={t('nav.groupCare')} title={t('nav.backups')} subtitle={t('backups.subtitle')} />
+      <PageHeader title={t('nav.backups')} subtitle={t('backups.subtitle')} />
 
       {/* Tab Switcher */}
       <TabList
@@ -386,18 +386,18 @@ export function ClusterBackupsPage() {
                   <div className="hidden md:block overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                          <th className="pb-3 pr-4 font-medium">{t('backups.filename')}</th>
-                          <th className="pb-3 pr-4 font-medium">{t('backups.trigger')}</th>
-                          <th className="pb-3 pr-4 font-medium">{t('backups.size')}</th>
-                          <th className="pb-3 pr-4 font-medium">{t('backups.note')}</th>
-                          <th className="pb-3 pr-4 font-medium">{t('backups.createdAt')}</th>
-                          <th className="pb-3 text-right font-medium">{t('common.actions')}</th>
+                        <tr className="border-b border-dashed border-[var(--border-strong)] text-left text-xs text-muted-foreground">
+                          <th className="pb-3 pr-4 font-semibold">{t('backups.filename')}</th>
+                          <th className="pb-3 pr-4 font-semibold">{t('backups.trigger')}</th>
+                          <th className="pb-3 pr-4 font-semibold">{t('backups.size')}</th>
+                          <th className="pb-3 pr-4 font-semibold">{t('backups.note')}</th>
+                          <th className="pb-3 pr-4 font-semibold">{t('backups.createdAt')}</th>
+                          <th className="pb-3 text-right font-semibold">{t('common.actions')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border">
                         {backups.map((b) => (
-                          <tr key={b.id} className="hover:bg-secondary/30">
+                          <tr key={b.id} className="hover:bg-[var(--surface-hover)]/45 transition-colors">
                             <td className="py-3 pr-4 font-mono text-xs">{b.filename}</td>
                             <td className="py-3 pr-4">
                               <Badge variant={b.trigger === 'pre_restore' ? 'warning' : 'secondary'}>
@@ -452,17 +452,20 @@ export function ClusterBackupsPage() {
               {loadingSched ? (
                 <div className="py-10 text-center text-sm text-muted-foreground">{t('common.loading')}</div>
               ) : tasks.length === 0 ? (
-                <div className="py-10 text-center space-y-3">
-                  <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed text-balance">
-                    {t('schedules.emptySchedules')}
-                  </p>
-                  {canOperate && (
-                    <Button size="sm" variant="secondary" onClick={openCreateSched}>
-                      <Plus className="h-3.5 w-3.5" />
-                      {t('schedules.addTask')}
-                    </Button>
-                  )}
-                </div>
+                <EmptyState
+                  compact
+                  icon={<Clock className="h-5 w-5" />}
+                  title={t('schedules.tabSchedules')}
+                  description={t('schedules.emptySchedules')}
+                  action={
+                    canOperate ? (
+                      <Button size="sm" onClick={openCreateSched}>
+                        <Plus className="h-3.5 w-3.5" />
+                        {t('schedules.addTask')}
+                      </Button>
+                    ) : undefined
+                  }
+                />
               ) : (
                 <>
                   {/* Mobile stacked cards (< md) */}
@@ -526,7 +529,7 @@ export function ClusterBackupsPage() {
                                 variant="ghost"
                                 aria-label={`${t('common.delete')} ${task.name}`}
                                 title={t('common.delete')}
-                                className="text-red-700 hover:bg-red-600/12 dark:text-red-400 dark:hover:bg-red-500/12"
+                                className="text-[var(--shelf-blush-ribbon)] hover:bg-[var(--shelf-blush)] hover:text-[var(--shelf-blush-ink)]"
                                 onClick={() => setDeleteSchedTarget(task)}
                               >
                                 <Trash2 className="h-4 w-4" />
@@ -542,14 +545,14 @@ export function ClusterBackupsPage() {
                   <div className="hidden md:block overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                          <th className="pb-3 pr-4 font-medium">{t('schedules.name')}</th>
-                          <th className="pb-3 pr-4 font-medium">{t('schedules.type')}</th>
-                          <th className="pb-3 pr-4 font-medium">Cron</th>
-                          <th className="pb-3 pr-4 font-medium">{t('schedules.scope')}</th>
-                          <th className="pb-3 pr-4 font-medium">{t('schedules.lastRun')}</th>
-                          <th className="pb-3 pr-4 font-medium">{t('common.status')}</th>
-                          <th className="pb-3 text-right font-medium">{t('common.actions')}</th>
+                        <tr className="border-b border-dashed border-[var(--border-strong)] text-left text-xs text-muted-foreground">
+                          <th className="pb-3 pr-4 font-semibold">{t('schedules.name')}</th>
+                          <th className="pb-3 pr-4 font-semibold">{t('schedules.type')}</th>
+                          <th className="pb-3 pr-4 font-semibold">Cron</th>
+                          <th className="pb-3 pr-4 font-semibold">{t('schedules.scope')}</th>
+                          <th className="pb-3 pr-4 font-semibold">{t('schedules.lastRun')}</th>
+                          <th className="pb-3 pr-4 font-semibold">{t('common.status')}</th>
+                          <th className="pb-3 text-right font-semibold">{t('common.actions')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border">
@@ -557,7 +560,7 @@ export function ClusterBackupsPage() {
                           const canModifyTask = isAdmin || task.cluster_id !== '*'
                           const desc = describeCron(task.cron_expr, isEn)
                           return (
-                            <tr key={task.id} className="hover:bg-secondary/30">
+                            <tr key={task.id} className="hover:bg-[var(--surface-hover)]/45 transition-colors">
                               <td className="py-3 pr-4 font-medium text-xs">{task.name}</td>
                               <td className="py-3 pr-4">
                                 <Badge variant="default">{t(`schedules.types.${task.task_type}`, task.task_type)}</Badge>
@@ -576,7 +579,7 @@ export function ClusterBackupsPage() {
                                     title={task.last_status}
                                     className={cn(
                                       'font-mono text-xs truncate max-w-[220px]',
-                                      task.last_status.startsWith('error:') && 'text-red-700 dark:text-red-400',
+                                      task.last_status.startsWith('error:') && 'text-[var(--destructive)]',
                                     )}
                                   >
                                     {task.last_status}
@@ -617,7 +620,7 @@ export function ClusterBackupsPage() {
                                       variant="ghost"
                                       aria-label={`${t('common.delete')} ${task.name}`}
                                       title={t('common.delete')}
-                                      className="text-red-700 hover:bg-red-600/12 dark:text-red-400 dark:hover:bg-red-500/12"
+                                      className="text-[var(--shelf-blush-ribbon)] hover:bg-[var(--shelf-blush)] hover:text-[var(--shelf-blush-ink)]"
                                       onClick={() => setDeleteSchedTarget(task)}
                                     >
                                       <Trash2 className="h-4 w-4" />
@@ -680,9 +683,9 @@ export function ClusterBackupsPage() {
           {saveSchedMut.error && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-lg border border-red-600/35 bg-red-600/10 px-3.5 py-2.5 text-xs text-red-900 dark:border-red-500/35 dark:text-red-200"
+              className="flex items-start gap-2 rounded-2xl border-[1.5px] border-[var(--shelf-blush-border)] bg-[var(--shelf-blush)] px-3.5 py-2.5 text-xs text-[var(--shelf-blush-ink)]"
             >
-              <AlertTriangle className="h-4 w-4 text-red-700 dark:text-red-400 shrink-0 mt-0.5" />
+              <AlertTriangle className="h-4 w-4 text-[var(--shelf-blush-ribbon)] shrink-0 mt-0.5" />
               <span className="break-words">{saveSchedMut.error.message}</span>
             </div>
           )}
@@ -721,15 +724,18 @@ export function ClusterBackupsPage() {
               aria-invalid={!cronValidation.valid}
               value={cronExpr}
               onChange={(e) => setCronExpr(e.target.value)}
-              className={cn('font-mono', !cronValidation.valid && 'border-red-600 focus-visible:ring-red-600')}
+              className={cn(
+                'font-mono',
+                !cronValidation.valid && 'border-[var(--destructive)] focus-visible:ring-[var(--destructive)]',
+              )}
             />
             {!cronValidation.valid ? (
-              <div role="alert" className="text-xs font-medium text-red-700 dark:text-red-400">
+              <div role="alert" className="text-xs font-medium text-[var(--destructive)]">
                 {t('schedules.cronInvalid')}
               </div>
             ) : (
               cronPreview && (
-                <div className="text-xs font-medium text-emerald-800 dark:text-emerald-300">
+                <div className="text-xs font-medium text-[var(--shelf-mint-ink)]">
                   {t('schedules.cronPreviewLabel')} {cronPreview}
                 </div>
               )
@@ -742,10 +748,10 @@ export function ClusterBackupsPage() {
                   type="button"
                   onClick={() => setCronExpr(p.expr)}
                   className={cn(
-                    'inline-flex min-h-10 sm:min-h-7 items-center rounded-full border px-3 py-1.5 sm:px-2.5 sm:py-1 text-xs cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    'inline-flex min-h-10 sm:min-h-7 items-center rounded-full border-[1.5px] px-3 py-1.5 sm:px-2.5 sm:py-1 text-xs cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     cronExpr === p.expr
-                      ? 'border-foreground/30 bg-secondary text-foreground font-semibold ring-1 ring-border'
-                      : 'border-border bg-secondary/40 text-muted-foreground hover:text-foreground hover:border-foreground/25',
+                      ? 'border-[var(--shelf-lilac-border)] bg-[var(--shelf-lilac)] text-[var(--shelf-lilac-ink)] font-semibold'
+                      : 'border-border bg-[var(--surface-elevated)]/65 text-muted-foreground hover:text-foreground hover:bg-[var(--surface-hover)]',
                   )}
                 >
                   {t(`schedules.presets.${p.key}`)} ({p.expr})
@@ -796,7 +802,7 @@ export function ClusterBackupsPage() {
             <div className="space-y-3">
               <label
                 htmlFor="sched-auto-upgrade"
-                className="flex items-start justify-between gap-3 rounded-lg border border-border p-3 cursor-pointer"
+                className="flex items-start justify-between gap-3 rounded-2xl border-[1.5px] border-border bg-[var(--surface-elevated)]/45 p-3 cursor-pointer"
               >
                 <div className="space-y-0.5">
                   <div className="text-sm font-medium">{t('schedules.autoUpgrade')}</div>
@@ -814,7 +820,7 @@ export function ClusterBackupsPage() {
                 <>
                   <label
                     htmlFor="sched-only-empty"
-                    className="flex items-center justify-between gap-3 rounded-lg border border-border p-3 cursor-pointer"
+                    className="flex items-center justify-between gap-3 rounded-2xl border-[1.5px] border-border bg-[var(--surface-elevated)]/45 p-3 cursor-pointer"
                   >
                     <span className="text-sm">
                       {taskType === 'mod_update' ? t('schedules.onlyWhenEmptyMods') : t('schedules.onlyWhenEmpty')}
@@ -831,7 +837,7 @@ export function ClusterBackupsPage() {
 
                   <label
                     htmlFor="sched-backup-before"
-                    className="flex items-start justify-between gap-3 rounded-lg border border-border p-3 cursor-pointer"
+                    className="flex items-start justify-between gap-3 rounded-2xl border-[1.5px] border-border bg-[var(--surface-elevated)]/45 p-3 cursor-pointer"
                   >
                     <div className="space-y-0.5">
                       <div className="text-sm">{t('schedules.backupBeforeUpdate')}</div>
@@ -883,7 +889,7 @@ export function ClusterBackupsPage() {
           {isAdmin && taskType !== 'update' && (
             <label
               htmlFor="sched-scope-all"
-              className="flex items-center justify-between rounded-lg border border-border p-3 cursor-pointer"
+              className="flex items-center justify-between rounded-2xl border-[1.5px] border-border bg-[var(--surface-elevated)]/45 p-3 cursor-pointer"
             >
               <span className="text-sm">{t('schedules.scopeAll')}</span>
               <Switch
@@ -897,7 +903,7 @@ export function ClusterBackupsPage() {
 
           <label
             htmlFor="sched-enabled"
-            className="flex items-center justify-between rounded-lg border border-border p-3 cursor-pointer"
+            className="flex items-center justify-between rounded-2xl border-[1.5px] border-border bg-[var(--surface-elevated)]/45 p-3 cursor-pointer"
           >
             <span className="text-sm">{t('common.enabled')}</span>
             <Switch

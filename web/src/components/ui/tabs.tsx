@@ -15,11 +15,8 @@ interface TabListProps<T extends string> {
   onChange: (next: T) => void
   items: TabOption<T>[]
   variant?: 'bar' | 'segmented' | 'pills'
-  /** Per-tab panel prefix: sets id="${idPrefix}-tab-${key}" & aria-controls="${idPrefix}-panel-${key}" */
   idPrefix?: string
-  /** Shared panel ID controlled by all tabs (e.g. a filterable log viewport) */
   controlsId?: string
-  /** Subtle neutral active style for secondary filter bars */
   tone?: 'primary' | 'neutral'
   className?: string
 }
@@ -100,19 +97,17 @@ export function TabList<T extends string>({
 
   const containerCls =
     variant === 'segmented'
-      ? 'relative inline-flex items-center rounded-lg border border-border bg-card p-0.5 max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+      ? 'relative inline-flex items-center rounded-full border-[1.5px] border-border bg-card p-1 max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
       : variant === 'pills'
-        ? 'relative flex flex-nowrap overflow-x-auto sm:flex-wrap gap-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
-        : 'relative flex flex-nowrap overflow-x-auto sm:flex-wrap gap-1 border-b border-border pb-2 -mx-1 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+        ? 'relative flex flex-nowrap overflow-x-auto sm:flex-wrap gap-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+        : 'relative flex flex-nowrap overflow-x-auto sm:flex-wrap gap-1.5 border-b border-dashed border-[var(--border-strong)] pb-2.5 -mx-1 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
 
   const indicatorVisualCls =
     tone === 'primary'
-      ? 'bg-primary rounded-md'
-      : variant === 'bar'
-        ? 'bg-[var(--surface-hover)] rounded-md'
-        : variant === 'segmented'
-          ? 'bg-[var(--surface-hover)] rounded-[6px]'
-          : 'bg-[var(--surface-hover)] border border-border rounded-md'
+      ? 'bg-primary rounded-full'
+      : variant === 'segmented'
+        ? 'bg-[var(--shelf-lilac)] border border-[var(--shelf-lilac-border)] rounded-full'
+        : 'bg-[var(--shelf-lilac)] border border-[var(--shelf-lilac-border)] rounded-full'
 
   return (
     <div ref={containerRef} role="tablist" aria-label={ariaLabel} className={cn(containerCls, className)}>
@@ -152,16 +147,16 @@ export function TabList<T extends string>({
             onClick={() => onChange(item.key)}
             onKeyDown={(e) => handleKeyDown(e, idx)}
             className={cn(
-              'relative z-10 inline-flex shrink-0 whitespace-nowrap items-center justify-center gap-1.5 font-medium cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background tabular-nums',
+              'relative z-10 inline-flex shrink-0 whitespace-nowrap items-center justify-center gap-1.5 font-semibold cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background tabular-nums rounded-full',
               variant === 'segmented'
-                ? 'min-h-8 sm:min-h-7 rounded-[6px] px-2.5 py-1 text-xs'
+                ? 'min-h-8 sm:min-h-7 px-3 py-1 text-xs'
                 : variant === 'pills'
-                  ? 'min-h-9 sm:min-h-8 rounded-md px-2.5 py-1 text-xs'
-                  : 'min-h-9 sm:min-h-8 rounded-md px-3 py-1.5 text-xs',
+                  ? 'min-h-9 sm:min-h-8 px-3.5 py-1 text-xs'
+                  : 'min-h-9 sm:min-h-8 px-3.5 py-1.5 text-xs',
               active
                 ? tone === 'primary'
-                  ? 'text-primary-foreground font-medium'
-                  : 'text-foreground font-medium'
+                  ? 'text-primary-foreground'
+                  : 'text-[var(--shelf-lilac-ink)]'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
@@ -170,12 +165,12 @@ export function TabList<T extends string>({
             {item.badge !== undefined && (
               <span
                 className={cn(
-                  'ml-0.5 rounded px-1.5 py-0 text-[11px] leading-4 font-mono tabular-nums',
+                  'ml-0.5 rounded-full px-1.5 py-0 text-[11px] leading-4 font-mono tabular-nums',
                   active
                     ? tone === 'primary'
                       ? 'bg-primary-foreground/20 text-primary-foreground'
-                      : 'bg-background/80 text-foreground'
-                    : 'bg-secondary/70 text-muted-foreground',
+                      : 'bg-card/85 text-foreground'
+                    : 'bg-secondary text-muted-foreground',
                 )}
               >
                 {item.badge}

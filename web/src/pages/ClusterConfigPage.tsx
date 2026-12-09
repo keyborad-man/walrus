@@ -205,7 +205,6 @@ export function ClusterConfigPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow={t('nav.groupCare')}
         title={t('config.title')}
         subtitle={
           <span className="inline-flex items-center gap-1.5 text-[13px]">
@@ -216,10 +215,10 @@ export function ClusterConfigPage() {
       />
 
       {savedNeedRestart && isClusterRunning && canOperate && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-3.5 py-2.5 text-[13px]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[1.5px] border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)] px-4 py-3 text-[13px] text-[var(--shelf-butter-ink)]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="h-[7px] w-[7px] rounded-full bg-amber-500 shrink-0" aria-hidden="true" />
-            <span className="text-foreground/90">{t('config.savedRestartPrompt')}</span>
+            <span className="h-2 w-2 rounded-full bg-[var(--shelf-butter-ribbon)] shrink-0" aria-hidden="true" />
+            <span className="font-medium">{t('config.savedRestartPrompt')}</span>
           </div>
           <Button size="sm" variant="warning" disabled={restartMut.isPending} onClick={() => restartMut.mutate()}>
             <RotateCw className={cn('h-3.5 w-3.5', restartMut.isPending && 'animate-spin')} />
@@ -231,9 +230,9 @@ export function ClusterConfigPage() {
       {saveConfigMut.error && (tab === 'room' || tab === 'ports') && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-red-600/35 bg-red-600/10 px-4 py-3 text-xs text-red-900 dark:border-red-500/35 dark:text-red-200"
+          className="flex items-start gap-2 rounded-2xl border-[1.5px] border-[var(--shelf-blush-border)] bg-[var(--shelf-blush)] px-4 py-3 text-xs text-[var(--shelf-blush-ink)]"
         >
-          <AlertTriangle className="h-4 w-4 text-red-700 dark:text-red-400 shrink-0 mt-0.5" />
+          <AlertTriangle className="h-4 w-4 text-[var(--shelf-blush-ribbon)] shrink-0 mt-0.5" />
           <span className="break-words">{saveConfigMut.error.message}</span>
         </div>
       )}
@@ -343,8 +342,8 @@ export function ClusterConfigPage() {
               </div>
 
               {/* Runtime Switches Section (Flat divider, no nested card) */}
-              <div className="border-t border-border pt-5 space-y-3">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <div className="border-t border-dashed border-[var(--border-strong)] pt-5 space-y-3">
+                <h3 className="font-display text-[13.5px] font-semibold text-foreground">
                   {t('config.sectionSwitches')}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3">
@@ -402,7 +401,7 @@ export function ClusterConfigPage() {
               </div>
 
               {/* Cluster Token Override Section (Flat divider, no nested card) */}
-              <div className="border-t border-border pt-5 space-y-2.5">
+              <div className="border-t border-dashed border-[var(--border-strong)] pt-5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <Label htmlFor="cfg-token">{t('config.tokenLabel')}</Label>
                   <Badge variant={data.cluster.has_cluster_token ? 'success' : 'warning'}>
@@ -433,7 +432,7 @@ export function ClusterConfigPage() {
               </div>
 
               {canOperate && (
-                <div className="flex justify-end gap-2 pt-2 border-t border-border">
+                <div className="flex justify-end gap-2 pt-3 border-t border-dashed border-[var(--border-strong)]">
                   {isRoomPortsDirty && (
                     <Button variant="outline" disabled={saveConfigMut.isPending} onClick={resetFormFromData}>
                       {t('common.discard')}
@@ -465,17 +464,17 @@ export function ClusterConfigPage() {
             <CardDescription>server.ini &amp; cluster.ini [SHARD]</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="flex items-start gap-2 rounded-lg bg-secondary/50 px-3.5 py-2.5 text-xs text-muted-foreground">
-              <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2.5 rounded-2xl border-[1.5px] border-[var(--shelf-sky-border)] bg-[var(--shelf-sky)] px-4 py-3 text-xs text-[var(--shelf-sky-ink)]">
+              <Info className="h-4 w-4 text-[var(--shelf-sky-ribbon)] shrink-0 mt-0.5" />
               <span className="leading-relaxed">{t('config.portsFirewallHint')}</span>
             </div>
 
             {portValidationError && (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-lg border border-red-600/35 bg-red-600/10 px-3.5 py-2.5 text-xs text-red-900 dark:border-red-500/35 dark:text-red-200"
+                className="flex items-start gap-2 rounded-2xl border-[1.5px] border-[var(--shelf-blush-border)] bg-[var(--shelf-blush)] px-4 py-3 text-xs text-[var(--shelf-blush-ink)]"
               >
-                <AlertTriangle className="h-4 w-4 text-red-700 dark:text-red-400 shrink-0 mt-0.5" />
+                <AlertTriangle className="h-4 w-4 text-[var(--shelf-blush-ribbon)] shrink-0 mt-0.5" />
                 <span>{portValidationError}</span>
               </div>
             )}
@@ -485,20 +484,25 @@ export function ClusterConfigPage() {
               <Input
                 id="cfg-cmport"
                 type="number"
+                className="font-mono tabular-nums"
                 disabled={!canOperate}
                 value={clusterINI.master_port}
                 onChange={(e) => setClusterINI({ ...clusterINI, master_port: Number(e.target.value) })}
               />
             </div>
 
-            <div className="space-y-3 border-t border-border pt-5">
-              <h3 className="text-sm font-semibold">{t('config.masterPorts')}</h3>
+            <div className="space-y-3 border-t border-dashed border-[var(--border-strong)] pt-5">
+              <h3 className="font-display text-sm font-semibold flex items-center gap-2 text-foreground">
+                <Trees className="h-4 w-4 text-[var(--shelf-mint-ribbon)]" />
+                {t('config.masterPorts')}
+              </h3>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="cfg-m-sport">{t('config.serverPort')}</Label>
                   <Input
                     id="cfg-m-sport"
                     type="number"
+                    className="font-mono tabular-nums"
                     disabled={!canOperate}
                     value={masterINI.server_port}
                     onChange={(e) => setMasterINI({ ...masterINI, server_port: Number(e.target.value) })}
@@ -509,6 +513,7 @@ export function ClusterConfigPage() {
                   <Input
                     id="cfg-m-aport"
                     type="number"
+                    className="font-mono tabular-nums"
                     disabled={!canOperate}
                     value={masterINI.authentication_port}
                     onChange={(e) => setMasterINI({ ...masterINI, authentication_port: Number(e.target.value) })}
@@ -519,6 +524,7 @@ export function ClusterConfigPage() {
                   <Input
                     id="cfg-m-qport"
                     type="number"
+                    className="font-mono tabular-nums"
                     disabled={!canOperate}
                     value={masterINI.master_server_port}
                     onChange={(e) => setMasterINI({ ...masterINI, master_server_port: Number(e.target.value) })}
@@ -528,14 +534,18 @@ export function ClusterConfigPage() {
             </div>
 
             {cavesEnabled && cavesINI && (
-              <div className="space-y-3 border-t border-border pt-5">
-                <h3 className="text-sm font-semibold">{t('config.cavesPorts')}</h3>
+              <div className="space-y-3 border-t border-dashed border-[var(--border-strong)] pt-5">
+                <h3 className="font-display text-sm font-semibold flex items-center gap-2 text-foreground">
+                  <Mountain className="h-4 w-4 text-[var(--shelf-sky-ribbon)]" />
+                  {t('config.cavesPorts')}
+                </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="space-y-1.5">
                     <Label htmlFor="cfg-c-sport">{t('config.serverPort')}</Label>
                     <Input
                       id="cfg-c-sport"
                       type="number"
+                      className="font-mono tabular-nums"
                       disabled={!canOperate}
                       value={cavesINI.server_port}
                       onChange={(e) => setCavesINI({ ...cavesINI, server_port: Number(e.target.value) })}
@@ -546,6 +556,7 @@ export function ClusterConfigPage() {
                     <Input
                       id="cfg-c-aport"
                       type="number"
+                      className="font-mono tabular-nums"
                       disabled={!canOperate}
                       value={cavesINI.authentication_port}
                       onChange={(e) => setCavesINI({ ...cavesINI, authentication_port: Number(e.target.value) })}
@@ -556,6 +567,7 @@ export function ClusterConfigPage() {
                     <Input
                       id="cfg-c-qport"
                       type="number"
+                      className="font-mono tabular-nums"
                       disabled={!canOperate}
                       value={cavesINI.master_server_port}
                       onChange={(e) => setCavesINI({ ...cavesINI, master_server_port: Number(e.target.value) })}
@@ -566,7 +578,7 @@ export function ClusterConfigPage() {
             )}
 
             {canOperate && (
-              <div className="flex justify-end gap-2 pt-2 border-t border-border">
+              <div className="flex justify-end gap-2 pt-3 border-t border-dashed border-[var(--border-strong)]">
                 {isRoomPortsDirty && (
                   <Button variant="outline" disabled={saveConfigMut.isPending} onClick={resetFormFromData}>
                     {t('common.discard')}

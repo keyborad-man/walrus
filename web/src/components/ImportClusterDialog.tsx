@@ -81,9 +81,9 @@ export function ImportClusterDialog({ open, onClose, onImported }: Props) {
         {importMut.error && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-lg border border-red-600/35 bg-red-600/10 px-3.5 py-2.5 text-xs text-red-900 dark:border-red-500/35 dark:text-red-200"
+            className="flex items-start gap-2 rounded-2xl border-[1.5px] border-[var(--shelf-blush-border)] bg-[var(--shelf-blush)] px-3.5 py-2.5 text-xs text-[var(--shelf-blush-ink)]"
           >
-            <AlertTriangle className="h-4 w-4 text-red-700 dark:text-red-400 shrink-0 mt-0.5" />
+            <AlertTriangle className="h-4 w-4 text-[var(--shelf-blush-ribbon)] shrink-0 mt-0.5" />
             <span className="break-words">{importMut.error.message}</span>
           </div>
         )}
@@ -92,7 +92,12 @@ export function ImportClusterDialog({ open, onClose, onImported }: Props) {
           <Label htmlFor="ic-file">{t('importCluster.selectZip')}</Label>
           <label
             htmlFor="ic-file"
-            className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border hover:border-primary/60 focus-within:ring-2 focus-within:ring-ring bg-secondary/25 p-6 text-center cursor-pointer transition-colors"
+            className={cn(
+              'flex flex-col items-center justify-center gap-2 rounded-[18px] border-2 border-dashed p-6 text-center cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-ring',
+              file
+                ? 'border-[var(--shelf-lilac-border)] bg-[var(--shelf-lilac)]/50'
+                : 'border-[var(--border-strong)] bg-[var(--surface-elevated)]/45 hover:border-[var(--primary)] hover:bg-[var(--shelf-lilac)]/30',
+            )}
           >
             {file ? (
               <>
@@ -134,13 +139,13 @@ export function ImportClusterDialog({ open, onClose, onImported }: Props) {
             id="ic-cid"
             required
             aria-invalid={clusterIdInvalid}
-            className={cn(clusterIdInvalid && 'border-red-600 focus-visible:ring-red-600')}
+            className={cn('font-mono', clusterIdInvalid && 'border-[var(--destructive)] focus-visible:ring-[var(--destructive)]')}
             placeholder="imported_world_1"
             value={clusterId}
             onChange={(e) => setClusterId(e.target.value)}
           />
           {clusterIdInvalid ? (
-            <p role="alert" className="text-xs font-medium text-red-700 dark:text-red-400">
+            <p role="alert" className="text-xs font-medium text-[var(--destructive)]">
               {t('createCluster.clusterIdInvalid')}
             </p>
           ) : (

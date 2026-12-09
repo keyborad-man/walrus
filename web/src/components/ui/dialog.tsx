@@ -131,7 +131,7 @@ export function Dialog({
     >
       <div
         className={cn(
-          'fixed inset-0 bg-black/60 backdrop-blur-[2px] transition-opacity duration-200',
+          'fixed inset-0 bg-[#1a1c36]/55 backdrop-blur-[2px] transition-opacity duration-200',
           entered ? 'opacity-100' : 'opacity-0',
         )}
         onClick={onClose}
@@ -145,26 +145,26 @@ export function Dialog({
         aria-describedby={subtitle ? descId : undefined}
         tabIndex={-1}
         className={cn(
-          'relative z-10 flex flex-col w-full overflow-hidden border border-[var(--border-strong)] bg-popover text-popover-foreground shadow-[0_24px_60px_-14px_rgba(0,0,0,0.45)] focus:outline-none',
+          'relative z-10 flex flex-col w-full overflow-hidden border-[1.5px] border-[var(--border-strong)] bg-popover text-popover-foreground ring-2 ring-[var(--sticker-keyline)] shadow-[0_24px_60px_-14px_rgba(26,28,54,0.4)] focus:outline-none',
           variant === 'sheet'
             ? cn(
-                'rounded-t-xl rounded-b-none sm:rounded-xl max-h-[85vh] sm:max-h-[90vh] sm:origin-center [transition:translate_260ms_var(--ease-drawer),transform_260ms_var(--ease-drawer),opacity_200ms_var(--ease-out),scale_200ms_var(--ease-out)] motion-reduce:[transition:opacity_200ms_ease]',
+                'rounded-t-[22px] rounded-b-none sm:rounded-[22px] max-h-[85vh] sm:max-h-[90vh] sm:origin-center [transition:translate_260ms_var(--ease-drawer),transform_260ms_var(--ease-drawer),opacity_200ms_var(--ease-out),scale_200ms_var(--ease-out)] motion-reduce:[transition:opacity_200ms_ease]',
                 entered
                   ? 'translate-y-0 opacity-100 scale-100'
-                  : 'motion-safe:translate-y-full sm:motion-safe:translate-y-0 sm:motion-safe:scale-[0.98] opacity-0',
+                  : 'motion-safe:translate-y-full sm:motion-safe:translate-y-0 sm:motion-safe:scale-[0.97] opacity-0',
               )
             : cn(
-                'rounded-xl max-h-[90vh] origin-center [transition:opacity_200ms_var(--ease-out),scale_200ms_var(--ease-out),translate_200ms_var(--ease-out)] motion-reduce:[transition:opacity_200ms_ease]',
+                'rounded-[22px] max-h-[90vh] origin-center [transition:opacity_200ms_var(--ease-out),scale_200ms_var(--ease-out),translate_200ms_var(--ease-out)] motion-reduce:[transition:opacity_200ms_ease]',
                 entered
                   ? 'opacity-100 scale-100 translate-y-0'
-                  : 'opacity-0 motion-safe:scale-[0.98] motion-safe:translate-y-1.5',
+                  : 'opacity-0 motion-safe:scale-[0.97] motion-safe:translate-y-1.5',
               ),
           maxWidthClass,
         )}
       >
-        <div className="shrink-0 flex items-start justify-between gap-4 border-b border-border bg-popover px-5 py-3.5">
+        <div className="shrink-0 flex items-start justify-between gap-4 border-b border-dashed border-[var(--border-strong)] bg-popover px-5 py-4">
           <div className="min-w-0">
-            <h2 id={titleId} className="text-[15px] font-semibold tracking-[-0.015em]">
+            <h2 id={titleId} className="font-display text-[17px] font-semibold text-foreground">
               {title}
             </h2>
             {subtitle && (
@@ -178,14 +178,14 @@ export function Dialog({
             onClick={onClose}
             aria-label={t('common.close')}
             title={t('common.close')}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-[var(--surface-hover)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer pressable"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:bg-[var(--surface-hover)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer pressable"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
         {footer && (
-          <div className="shrink-0 border-t border-border bg-[var(--surface-elevated)]/60 px-5 py-3">
+          <div className="shrink-0 border-t border-dashed border-[var(--border-strong)] bg-[var(--surface-elevated)]/60 px-5 py-3.5">
             {footer}
           </div>
         )}

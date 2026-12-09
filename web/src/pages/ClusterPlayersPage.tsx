@@ -291,7 +291,6 @@ export function ClusterPlayersPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow={t('nav.groupOps')}
         title={t('players.title')}
         subtitle={t('players.subtitle')}
         actions={
@@ -354,16 +353,16 @@ export function ClusterPlayersPage() {
               <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                      <th className="pb-2.5 pr-4 font-medium">{t('players.colPlayer')}</th>
-                      <th className="pb-2.5 pr-4 font-medium">KU_ID</th>
-                      <th className="pb-2.5 pr-4 font-medium">{t('players.colCharacter')}</th>
-                      <th className="pb-2.5 text-right font-medium">{t('common.actions')}</th>
+                    <tr className="border-b border-dashed border-[var(--border-strong)] text-left text-xs text-muted-foreground">
+                      <th className="pb-2.5 pr-4 font-semibold">{t('players.colPlayer')}</th>
+                      <th className="pb-2.5 pr-4 font-semibold">KU_ID</th>
+                      <th className="pb-2.5 pr-4 font-semibold">{t('players.colCharacter')}</th>
+                      <th className="pb-2.5 text-right font-semibold">{t('common.actions')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {onlinePlayers.map((p) => (
-                      <tr key={p.ku_id} className="hover:bg-secondary/30">
+                      <tr key={p.ku_id} className="hover:bg-[var(--surface-hover)]/45 transition-colors">
                         <td className="py-2.5 pr-4 font-medium">
                           <div className="flex items-center gap-2.5">
                             <CharacterAvatar prefab={p.prefab} name={p.name} />
@@ -454,7 +453,10 @@ export function ClusterPlayersPage() {
                     placeholder={t('players.addKuPlaceholder')}
                     aria-label={t('players.addKuPlaceholder')}
                     aria-invalid={kuInvalid}
-                    className={cn('font-mono text-xs', kuInvalid && 'border-red-600 focus-visible:ring-red-600')}
+                    className={cn(
+                      'font-mono text-xs',
+                      kuInvalid && 'border-[var(--destructive)] focus-visible:ring-[var(--destructive)]',
+                    )}
                   />
                   <Button
                     type="submit"
@@ -467,7 +469,7 @@ export function ClusterPlayersPage() {
                   </Button>
                 </div>
                 {kuInvalid && (
-                  <p role="alert" className="text-xs font-medium text-red-700 dark:text-red-400">
+                  <p role="alert" className="text-xs font-medium text-[var(--destructive)]">
                     {t('players.kuInvalidHint')}
                   </p>
                 )}
@@ -488,10 +490,10 @@ export function ClusterPlayersPage() {
                         disabled={alreadyIn}
                         onClick={() => addKuToCurrent(h.ku_id)}
                         className={cn(
-                          'inline-flex min-h-11 sm:min-h-8 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                          'inline-flex min-h-11 sm:min-h-8 items-center gap-1.5 rounded-full border-[1.5px] px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                           alreadyIn
-                            ? 'border-emerald-600/35 bg-emerald-600/10 text-emerald-800 dark:text-emerald-300 cursor-default'
-                            : 'border-border bg-secondary/60 hover:border-primary/50 cursor-pointer',
+                            ? 'border-[var(--shelf-mint-border)] bg-[var(--shelf-mint)] text-[var(--shelf-mint-ink)] cursor-default'
+                            : 'border-border bg-[var(--surface-elevated)]/65 hover:border-[var(--ink-border)] hover:bg-[var(--surface-hover)] cursor-pointer',
                         )}
                       >
                         {alreadyIn && <Check className="h-3.5 w-3.5 shrink-0" />}
@@ -517,7 +519,7 @@ export function ClusterPlayersPage() {
                 currentList.map((ku) => (
                   <div
                     key={ku}
-                    className="flex items-center justify-between gap-2 rounded-lg bg-secondary/35 px-3 py-2 text-xs"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-border bg-[var(--surface-elevated)]/55 px-3 py-2 text-xs"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="font-mono font-medium truncate">{ku}</span>
@@ -530,7 +532,7 @@ export function ClusterPlayersPage() {
                         aria-label={`${t('players.removeFromList')} ${ku}`}
                         title={t('players.removeFromList')}
                         onClick={() => setCurrentList(currentList.filter((x) => x !== ku))}
-                        className="flex h-11 w-11 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-red-600/12 hover:text-red-700 dark:hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer pressable"
+                        className="flex h-11 w-11 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-[var(--shelf-blush)] hover:text-[var(--shelf-blush-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer pressable"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -560,7 +562,7 @@ export function ClusterPlayersPage() {
             </div>
           </CardHeader>
           <CardContent className="flex-1 flex flex-col space-y-3">
-            <div className="h-72 overflow-y-auto rounded-lg bg-[var(--surface-terminal)] p-3 space-y-1.5 text-xs font-mono">
+            <div className="h-72 overflow-y-auto rounded-2xl border-[1.5px] border-[var(--surface-terminal-border)] bg-[var(--surface-terminal)] p-3.5 space-y-1.5 text-xs font-mono">
               {chatMessages.length === 0 ? (
                 <div className="h-full flex items-center justify-center text-slate-400 text-center px-4">
                   {t('players.emptyChat')}

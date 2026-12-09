@@ -68,16 +68,16 @@ export function ConfirmDialog({
       <div className="space-y-4">
         <div
           className={cn(
-            'flex items-start gap-3 rounded-xl border p-3.5 text-xs leading-relaxed',
+            'flex items-start gap-3 rounded-2xl border-[1.5px] p-3.5 text-xs leading-relaxed',
             tone === 'danger'
-              ? 'border-red-600/30 bg-red-600/10 text-red-900 dark:border-red-500/35 dark:bg-red-500/12 dark:text-red-200'
-              : 'border-amber-600/35 bg-amber-500/14 text-amber-950 dark:border-amber-500/35 dark:bg-amber-500/14 dark:text-amber-200',
+              ? 'border-[var(--shelf-blush-border)] bg-[var(--shelf-blush)] text-[var(--shelf-blush-ink)]'
+              : 'border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)] text-[var(--shelf-butter-ink)]',
           )}
         >
           <AlertTriangle
             className={cn(
               'h-4 w-4 shrink-0 mt-0.5',
-              tone === 'danger' ? 'text-red-700 dark:text-red-400' : 'text-amber-700 dark:text-amber-400',
+              tone === 'danger' ? 'text-[var(--shelf-blush-ribbon)]' : 'text-[var(--shelf-butter-ribbon)]',
             )}
           />
           <p className="whitespace-pre-line">{description}</p>

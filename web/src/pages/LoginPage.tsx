@@ -9,8 +9,8 @@ import { useTheme } from '@/hooks/useTheme'
 import { setLanguage } from '@/i18n'
 import { Button } from '@/components/ui/button'
 import { Input, Label, SecretInput } from '@/components/ui/input'
-import { AuthCampfireBackdrop } from '@/components/AuthCampfireBackdrop'
 import { WalrusLogo } from '@/components/WalrusLogo'
+import { RibbonFlag, SparkleAccent } from '@/components/RibbonFlag'
 
 export function LoginPage() {
   const { t, i18n } = useTranslation()
@@ -18,7 +18,6 @@ export function LoginPage() {
   const { theme, toggle: toggleTheme } = useTheme()
   const navigate = useNavigate()
 
-  const stageRef = useRef<HTMLElement | null>(null)
   const formRef = useRef<HTMLFormElement | null>(null)
 
   const [username, setUsername] = useState('')
@@ -53,19 +52,19 @@ export function LoginPage() {
   }
 
   return (
-    <main
-      ref={stageRef}
-      className="min-h-screen flex flex-col bg-background text-foreground relative overflow-hidden"
-    >
-      <AuthCampfireBackdrop containerRef={stageRef} />
+    <main className="min-h-screen flex flex-col catalog-sprinkle-bg text-foreground relative overflow-hidden">
+      {/* Top-right pastel utility pill */}
+      <header className="relative z-10 flex items-center justify-between px-5 sm:px-8 pt-5">
+        <div className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-border bg-card/90 px-3 py-1 shadow-xs">
+          <WalrusLogo className="h-6 w-6" />
+          <span className="font-display text-[15px] font-bold text-foreground">{t('common.appName')}</span>
+        </div>
 
-      {/* Top-right bare utility controls */}
-      <header className="relative z-10 flex items-center justify-end px-5 sm:px-6 pt-5">
-        <div className="flex items-center gap-1">
+        <div className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-[var(--border-strong)] bg-card px-1.5 py-1 shadow-xs">
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 rounded-md text-muted-foreground hover:text-foreground"
+            className="h-8 w-8 rounded-full text-foreground/85 hover:text-foreground"
             aria-label={t('common.switchLang')}
             title={t('common.switchLang')}
             onClick={() => void setLanguage(i18n.language === 'en-US' ? 'zh-CN' : 'en-US')}
@@ -75,7 +74,7 @@ export function LoginPage() {
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 rounded-md text-muted-foreground hover:text-foreground"
+            className="h-8 w-8 rounded-full text-foreground/85 hover:text-foreground"
             aria-label={t('common.toggleTheme')}
             title={t('common.toggleTheme')}
             onClick={toggleTheme}
@@ -85,101 +84,116 @@ export function LoginPage() {
         </div>
       </header>
 
-      {/* Focused cardless single column */}
-      <section className="relative z-10 flex-1 flex items-center justify-center px-5 sm:px-6 py-10">
-        <div className="w-full max-w-[348px] space-y-7">
-          {/* Lead: emblem + heading */}
-          <div className="flex flex-col items-center text-center space-y-4 auth-enter-lead">
-            <div className="auth-logo-badge flex h-11 w-11 items-center justify-center rounded-xl bg-ember text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
-              <WalrusLogo className="h-6 w-6" />
+      {/* Centered Die-Cut Sticker Collector Card */}
+      <section className="relative z-10 flex-1 flex flex-col items-center justify-center px-5 py-6 gap-5">
+        <div className="relative w-full max-w-[424px] sticker-outer">
+          <RibbonFlag icon="sparkle" tone="blush" className="absolute -top-2 left-7 z-10" />
+
+          <div className="rounded-[18px] border-[1.5px] border-[var(--shelf-lilac-border)] bg-card overflow-hidden">
+            {/* Soft pastel top header band */}
+            <div className="bg-[var(--shelf-lilac)]/70 px-7 pt-7 pb-5 border-b border-dashed border-[var(--shelf-lilac-border)] flex flex-col items-center text-center gap-3">
+              <div className="relative flex items-center justify-center">
+                <SparkleAccent className="absolute -top-1 -right-6 h-5 w-5" />
+                <div className="flex h-18 w-18 items-center justify-center rounded-full bg-card border-2 border-[var(--ink-border)]/40 ring-4 ring-[var(--sticker-keyline)] shadow-[0_6px_16px_-6px_rgba(42,47,90,0.22)]">
+                  <WalrusLogo className="h-14 w-14" />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <h1 className="font-display text-[26px] font-bold leading-tight text-foreground text-balance">
+                  {t('auth.loginTitle')}
+                </h1>
+                <p className="text-[13px] font-medium text-[var(--shelf-lilac-ink)]/85 leading-relaxed text-pretty">
+                  {t('auth.loginSubtitle')}
+                </p>
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <h1 className="text-[24px] font-semibold tracking-[-0.03em] leading-tight text-foreground text-balance">
-                {t('auth.loginTitle')}
-              </h1>
-              <p className="text-[13.5px] text-muted-foreground leading-relaxed text-pretty">
-                {t('auth.loginSubtitle')}
-              </p>
+
+            {/* Login form body */}
+            <div className="p-7">
+              <form ref={formRef} onSubmit={handleSubmit} className="space-y-4">
+                {Boolean(submitError) && (
+                  <div
+                    role="alert"
+                    className="auth-alert-enter flex items-start gap-2 rounded-2xl border-[1.5px] border-[var(--shelf-blush-border)] bg-[var(--shelf-blush)] px-3.5 py-2.5 text-xs font-medium text-[var(--shelf-blush-ink)]"
+                  >
+                    <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                    <span className="break-words">{formatError(submitError)}</span>
+                  </div>
+                )}
+
+                <div className="space-y-3.5">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="login-user">{t('auth.username')}</Label>
+                    <Input
+                      id="login-user"
+                      required
+                      autoFocus
+                      autoComplete="username"
+                      className="h-10.5 text-[13.5px]"
+                      value={username}
+                      onChange={(e) => {
+                        setUsername(e.target.value)
+                        if (submitError) setSubmitError(null)
+                      }}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="login-pwd">{t('auth.password')}</Label>
+                    <SecretInput
+                      id="login-pwd"
+                      required
+                      autoComplete="current-password"
+                      className="h-10.5 text-[13.5px]"
+                      value={password}
+                      onChange={(e) => {
+                        setPassword(e.target.value)
+                        if (submitError) setSubmitError(null)
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-1.5">
+                  <Button type="submit" size="lg" className="w-full text-[14px]" disabled={busy}>
+                    {busy ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>{t('common.loading')}</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>{t('auth.loginBtn')}</span>
+                        <ArrowRight className="h-4 w-4" />
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </form>
             </div>
           </div>
-
-          {/* Login form */}
-          <form ref={formRef} onSubmit={handleSubmit} className="space-y-4">
-            {Boolean(submitError) && (
-              <div
-                role="alert"
-                className="auth-alert-enter flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 backdrop-blur-xs px-3 py-2.5 text-xs text-red-700 dark:text-red-300"
-              >
-                <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
-                <span className="break-words">{formatError(submitError)}</span>
-              </div>
-            )}
-
-            <div className="space-y-3.5 auth-enter-support">
-              <div className="space-y-1.5">
-                <Label htmlFor="login-user" className="text-foreground/90">
-                  {t('auth.username')}
-                </Label>
-                <Input
-                  id="login-user"
-                  required
-                  autoFocus
-                  autoComplete="username"
-                  className="h-10 sm:h-10 rounded-[9px] bg-[var(--surface-input)]/88 backdrop-blur-xs text-[13.5px]"
-                  value={username}
-                  onChange={(e) => {
-                    setUsername(e.target.value)
-                    if (submitError) setSubmitError(null)
-                  }}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="login-pwd" className="text-foreground/90">
-                  {t('auth.password')}
-                </Label>
-                <SecretInput
-                  id="login-pwd"
-                  required
-                  autoComplete="current-password"
-                  className="h-10 sm:h-10 rounded-[9px] bg-[var(--surface-input)]/88 backdrop-blur-xs text-[13.5px]"
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value)
-                    if (submitError) setSubmitError(null)
-                  }}
-                />
-              </div>
-            </div>
-
-            <div className="pt-1 auth-enter-cta">
-              <Button
-                type="submit"
-                className="auth-submit-btn relative overflow-hidden w-full h-10 sm:h-10 rounded-[9px] text-[13.5px]"
-                disabled={busy}
-              >
-                <span aria-hidden="true" className="auth-btn-sheen" />
-                {busy ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>{t('common.loading')}</span>
-                  </>
-                ) : (
-                  <>
-                    <span>{t('auth.loginBtn')}</span>
-                    <ArrowRight className="auth-btn-arrow h-3.5 w-3.5" />
-                  </>
-                )}
-              </Button>
-            </div>
-          </form>
         </div>
+
+        {/* Grounded pastel capability pills beneath card */}
+        <ul className="flex flex-wrap items-center justify-center gap-2 max-w-xl text-[12px] font-semibold">
+          <li className="rounded-full border border-[var(--shelf-mint-border)] bg-[var(--shelf-mint)] px-3 py-1 text-[var(--shelf-mint-ink)]">
+            {t('common.masterShort')} + {t('common.cavesShort')}
+          </li>
+          <li className="rounded-full border border-[var(--shelf-sky-border)] bg-[var(--shelf-sky)] px-3 py-1 text-[var(--shelf-sky-ink)]">
+            {t('nav.mods')} & Lua
+          </li>
+          <li className="rounded-full border border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)] px-3 py-1 text-[var(--shelf-butter-ink)]">
+            {t('nav.backups')}
+          </li>
+        </ul>
       </section>
 
       {/* Quiet bottom colophon */}
-      <footer className="relative z-10 pb-6 px-6 text-center auth-enter-fade">
-        <span className="text-xs text-muted-foreground/75">
-          {t('common.appName')} · {t('common.appSubtitle')}
+      <footer className="relative z-10 pb-6 px-6 text-center">
+        <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card/90 px-3.5 py-1 text-xs font-medium text-muted-foreground">
+          <span className="font-display font-bold text-foreground">{t('common.appName')}</span>
+          <span aria-hidden="true">·</span>
+          <span>{t('common.appSubtitle')}</span>
         </span>
       </footer>
     </main>

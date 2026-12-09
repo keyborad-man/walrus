@@ -7,9 +7,7 @@ import { toast } from 'sonner'
 import {
   AlertTriangle,
   ArrowRight,
-  Terminal,
   CheckCircle2,
-  ChevronDown,
   CircleAlert,
   Copy,
   Download,
@@ -18,36 +16,41 @@ import {
   EyeOff,
   Flame,
   Flower2,
+  Link2,
   Loader2,
   Play,
   Plus,
   RotateCw,
+  Search,
   Server,
+  Sliders,
   Snowflake,
   Square,
   Sun,
+  Terminal,
   Upload,
+  Users,
 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { formatCharacterName, formatConnectCommand } from '@/lib/dst'
-import { cn, type CompositeClusterHealth, formatUptime, getClusterHealth } from '@/lib/utils'
+import { cn, formatUptime, getClusterHealth } from '@/lib/utils'
 import { useAuth } from '@/hooks/useAuth'
+import { OPEN_COMMAND_EVENT } from '@/components/AppShell'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { CopyButton, copyTextWithFallback } from '@/components/ui/copy-button'
 import { DashboardSkeleton } from '@/components/ui/skeleton'
-import { PageHeader } from '@/components/PageHeader'
-import { DSTClockDial, ShardStateBadge } from '@/components/StatusBadge'
+import { DSTClockDial, DSTClockHeroDial, ShardStateBadge } from '@/components/StatusBadge'
+import { RibbonFlag, SparkleAccent, type ShelfTone } from '@/components/RibbonFlag'
 import { ImportClusterDialog } from '@/components/ImportClusterDialog'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { QueryErrorCard } from '@/components/QueryErrorCard'
 import { CharacterAvatar } from '@/components/CharacterAvatar'
-import type { ClusterSummary, HostMetrics, ShardStatus, SteamStatus } from '@/types/api'
+import type { AuditLog, ClusterSummary, HostMetrics, ShardStatus, SteamStatus } from '@/types/api'
 
 type ClusterFilter = 'all' | 'running' | 'stopped'
 
-/** Filtering only earns its place once the lobby no longer fits at a glance. */
 const FILTER_MIN_CLUSTERS = 4
-const MAX_PLAYER_CHIPS = 5
+const MAX_CARD_AVATARS = 4
 
 const isClusterActive = (c: ClusterSummary) =>
   c.master_status.state === 'running' ||
@@ -59,7 +62,6 @@ const clusterName = (c: ClusterSummary) => c.cluster_name || c.cluster_id
 const isCrashed = (c: ClusterSummary) =>
   getClusterHealth(c.master_status, c.caves_enabled, c.caves_status) === 'crashed'
 
-/** First non-empty line of a shard's last error, for a one-line summary. */
 const crashErrors = (c: ClusterSummary) =>
   [c.master_status, c.caves_enabled ? c.caves_status : undefined]
     .filter((s): s is ShardStatus => Boolean(s && s.state === 'crashed' && s.last_error))
@@ -73,7 +75,6 @@ const crashedShardNames = (c: ClusterSummary, t: TFunction) =>
 
 type CrashDiagnosisKind = { kind: 'mod'; modId: string } | { kind: 'oom' } | null
 
-/** Recognise the crash causes an owner can act on without reading Lua. */
 function diagnoseCrash(errors: string[]): CrashDiagnosisKind {
   const text = errors.join('\n')
   const mod = text.match(/workshop-(\d+)/)
@@ -82,7 +83,6 @@ function diagnoseCrash(errors: string[]): CrashDiagnosisKind {
   return null
 }
 
-/** "3 minutes ago" within a day, a short date and time beyond that. */
 function formatWhen(iso: string | undefined, locale: string): string {
   if (!iso) return ''
   const d = new Date(iso)
@@ -95,16 +95,21 @@ function formatWhen(iso: string | undefined, locale: string): string {
   return d.toLocaleString(locale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
 }
 
+function formatShortTime(iso: string | undefined): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
+}
+
 const isAutoRecovering = (c: ClusterSummary) =>
   Boolean(
     (c.master_status.state === 'crashed' && c.master_status.auto_restart_pending) ||
       (c.caves_enabled && c.caves_status?.state === 'crashed' && c.caves_status.auto_restart_pending),
   )
 
-/** The backend's stand-in name for a mod whose metadata was never synced. */
 const PLACEHOLDER_MOD_NAME = /^(工坊模组|Workshop Mod) #\d+$/
 
-/** Most recent crash time across the cluster's shards. */
 const lastCrashAt = (c: ClusterSummary) =>
   [c.master_status.last_crash_at, c.caves_enabled ? c.caves_status?.last_crash_at : undefined]
     .filter((x): x is string => Boolean(x))
@@ -114,8 +119,33 @@ const lastCrashAt = (c: ClusterSummary) =>
 const totalRestarts = (c: ClusterSummary) =>
   (c.master_status.restart_count ?? 0) + (c.caves_enabled ? (c.caves_status?.restart_count ?? 0) : 0)
 
+function pickShelfTone(c: ClusterSummary, idx: number): ShelfTone {
+  if (isCrashed(c)) return 'blush'
+  // Always differentiate active worlds across pastel shelf boards (season rides inside the clock & season pill).
+  const cycle: ShelfTone[] = ['mint', 'sky', 'lilac', 'butter', 'blush']
+  return cycle[idx % cycle.length]
+}
+
+const SHELF_STYLES: Record<ShelfTone, { bg: string; border: string; ink: string }> = {
+  blush: { bg: 'var(--shelf-blush)', border: 'var(--shelf-blush-border)', ink: 'var(--shelf-blush-ink)' },
+  mint: { bg: 'var(--shelf-mint)', border: 'var(--shelf-mint-border)', ink: 'var(--shelf-mint-ink)' },
+  sky: { bg: 'var(--shelf-sky)', border: 'var(--shelf-sky-border)', ink: 'var(--shelf-sky-ink)' },
+  lilac: { bg: 'var(--shelf-lilac)', border: 'var(--shelf-lilac-border)', ink: 'var(--shelf-lilac-ink)' },
+  butter: { bg: 'var(--shelf-butter)', border: 'var(--shelf-butter-border)', ink: 'var(--shelf-butter-ink)' },
+  dormant: { bg: 'var(--shelf-dormant)', border: 'var(--shelf-dormant-border)', ink: 'var(--shelf-dormant-ink)' },
+}
+
+const AVATAR_RING_TINTS = [
+  'var(--shelf-blush)',
+  'var(--shelf-lilac)',
+  'var(--shelf-mint)',
+  'var(--shelf-butter)',
+  'var(--shelf-sky)',
+]
+
 export function DashboardPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const isEn = i18n.language === 'en-US'
   const { user } = useAuth()
   const qc = useQueryClient()
   const navigate = useNavigate()
@@ -125,7 +155,6 @@ export function DashboardPage() {
   const [busyClusterId, setBusyClusterId] = useState<string | null>(null)
   const [batchBusy, setBatchBusy] = useState(false)
   const [stopAllConfirmOpen, setStopAllConfirmOpen] = useState(false)
-  // Worlds started from this page stay in their row until they are actually up, so they don't jump away.
   const [startedHere, setStartedHere] = useState<Set<string>>(() => new Set())
   const [pendingAction, setPendingAction] = useState<{ kind: 'stop' | 'restart'; cluster: ClusterSummary } | null>(null)
 
@@ -159,17 +188,25 @@ export function DashboardPage() {
   })
 
   const isAdmin = user?.role === 'admin'
+  const { data: auditData } = useQuery({
+    queryKey: ['dashboard-recent-audit'],
+    queryFn: () => api.auditLogs(6),
+    enabled: isAdmin,
+    staleTime: 15000,
+    retry: false,
+  })
+
   const metrics = metricsData?.metrics
   const connectHost = publicIpData?.ip || window.location.hostname
   const clusters = clustersData?.clusters ?? []
   const steamStatus = steamData?.status
   const serverInstalled = steamStatus ? steamStatus.installed : true
-  // Mock runtime fakes the DST binary and token, so nothing blocks a start there.
   const enforceStartPrereqs = steamStatus ? steamStatus.runtime_mode !== 'mock' : false
 
   const onlineClusters = clusters.filter(
     (c) => c.master_status.state === 'running' || c.caves_status?.state === 'running',
   )
+  const allCrashedClusters = clusters.filter(isCrashed)
   const totalOnlinePlayers = clusters.reduce((sum, c) => sum + (c.world_info?.online_players?.length ?? 0), 0)
   const operableClusters = clusters.filter((c) => c.effective_role === 'admin' || c.effective_role === 'operator')
 
@@ -180,7 +217,6 @@ export function DashboardPage() {
     return null
   }
 
-  // Crashed worlds are left out: they should be looked at, not restarted in bulk.
   const stoppedOperable = operableClusters.filter((c) => !isClusterActive(c) && !isCrashed(c))
   const batchStartTargets = stoppedOperable.filter((c) => !startBlockReason(c))
   const batchStopTargets = operableClusters.filter(
@@ -260,7 +296,6 @@ export function DashboardPage() {
     onSettled: () => setBusyClusterId(null),
   })
 
-  // Restart only what crashed, so players in the other shard stay in the game.
   const startCrashedShards = async (c: ClusterSummary) => {
     const shards = (['master', 'caves'] as const).filter((sh) =>
       sh === 'master' ? c.master_status.state === 'crashed' : c.caves_enabled && c.caves_status?.state === 'crashed',
@@ -268,7 +303,9 @@ export function DashboardPage() {
     setBusyClusterId(c.cluster_id)
     try {
       for (const sh of shards) await api.startCluster(c.cluster_id, sh)
-      toast.success(t('dashboard.toastShardRestarting', { name: clusterName(c), shards: crashedShardNames(c, t).join('、') }))
+      toast.success(
+        t('dashboard.toastShardRestarting', { name: clusterName(c), shards: crashedShardNames(c, t).join('、') }),
+      )
     } catch (err) {
       toast.error(t('dashboard.toastStartFailed', { name: clusterName(c) }), {
         description: err instanceof Error ? err.message : String(err),
@@ -290,7 +327,6 @@ export function DashboardPage() {
     }
   }
 
-  /** Runs a batch and reports exactly what happened, per cluster, instead of a blanket "success". */
   const runBatch = async (kind: 'start' | 'stop', targets: ClusterSummary[]) => {
     if (targets.length === 0) return
     setBatchBusy(true)
@@ -323,31 +359,29 @@ export function DashboardPage() {
     }
   }
 
-  // has_token is false only when there is no cluster token AND no global default, so the
-  // global default in Settings is the one fix that covers every world: explain it once, here.
   const tokenMissing = clusters.filter((c) => !c.has_token)
-
   const showHeaderCreate = isAdmin && clusters.length > 0
   const showFilter = clusters.length >= FILTER_MIN_CLUSTERS
-  // A batch button for a single world just duplicates that world's own button.
   const showBatchStart = stoppedOperable.length >= 2
   const showBatchStop = batchStopTargets.length >= 2
 
-  // A crash is the moment the owner actually opens the panel. A fully-down crashed world leads the page;
-  // a partly-running one keeps a single card that carries the crash inside it, so it never appears twice.
   const stillComingUp = (c: ClusterSummary) => startedHere.has(c.cluster_id) && c.master_status.state === 'starting'
-  const crashedClusters = filteredClusters.filter((c) => isCrashed(c) && !isClusterActive(c))
-  const awakeClusters = filteredClusters.filter((c) => isClusterActive(c) && !stillComingUp(c))
+  // Order shelf cards: crashed worlds lead first (badge #1), followed by active worlds.
+  const shelfClusters = [
+    ...filteredClusters.filter((c) => isCrashed(c)),
+    ...filteredClusters.filter((c) => !isCrashed(c) && isClusterActive(c) && !stillComingUp(c)),
+  ]
   const asleepClusters = filteredClusters.filter((c) => (!isClusterActive(c) && !isCrashed(c)) || stillComingUp(c))
+
   useEffect(() => {
-    // Forget a world once it has settled (running, stopped or crashed).
     setStartedHere((prev) => {
-      const next = new Set([...prev].filter((id) => clusters.find((c) => c.cluster_id === id)?.master_status.state === 'starting'))
+      const next = new Set(
+        [...prev].filter((id) => clusters.find((c) => c.cluster_id === id)?.master_status.state === 'starting'),
+      )
       return next.size === prev.size ? prev : next
     })
   }, [clusters])
 
-  // Announce state changes that happen between polls, for people who cannot watch the badges.
   const prevHealth = useRef<Record<string, string>>({})
   const [liveMessage, setLiveMessage] = useState('')
   useEffect(() => {
@@ -365,43 +399,76 @@ export function DashboardPage() {
     if (messages.length > 0) setLiveMessage(messages.join('；'))
   }, [clusters, t])
 
-  const subtitle =
-    clusters.length > 0
-      ? t('dashboard.subtitleSummary', {
-          total: clusters.length,
-          running: onlineClusters.length,
-          players: totalOnlinePlayers,
-        })
-      : t('dashboard.subtitle')
+  // Aggregate real online survivors across all active worlds for the bottom roster card
+  const allOnlineSurvivors = clusters.flatMap((c) =>
+    (c.world_info?.online_players ?? []).map((p) => ({
+      ...p,
+      clusterId: c.cluster_id,
+      clusterTitle: clusterName(c),
+    })),
+  )
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title={t('dashboard.title')}
-        // Below lg the top bar already shows the page title; keep the h1 for screen readers only.
-        titleClassName="max-lg:sr-only"
-        // On phones the create/import actions move to the end of the page.
-        actionsClassName="max-sm:hidden"
-        subtitle={subtitle}
-        actions={
-          showHeaderCreate ? (
-            <>
-              <Button variant="outline" onClick={() => setImportOpen(true)}>
-                <Upload className="h-3.5 w-3.5" />
-                {t('importCluster.btn')}
-              </Button>
-              <Button variant="outline" onClick={() => navigate('/clusters/new')}>
-                <Plus className="h-3.5 w-3.5" />
-                {t('dashboard.createCluster')}
-              </Button>
-            </>
-          ) : undefined
-        }
-      />
+    <div className="space-y-4">
+      {/* 1. Command-First Header Bar */}
+      <header className="flex flex-wrap items-center gap-3 sm:gap-4">
+        <div className="hidden lg:inline-flex items-center gap-1.5 shrink-0">
+          <h1 className="font-display text-[25px] font-bold tracking-[-0.01em] text-foreground">
+            {t('dashboard.consoleBrandTitle')}
+          </h1>
+          <SparkleAccent className="h-5 w-5 -mt-1" />
+        </div>
+        <h1 className="sr-only lg:hidden">{t('dashboard.consoleBrandTitle')}</h1>
 
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new CustomEvent(OPEN_COMMAND_EVENT))}
+          className="flex-1 min-w-[220px] max-w-2xl h-11 rounded-full border-[1.5px] border-[var(--border-strong)] bg-card px-4 flex items-center justify-between gap-3 text-[13px] text-muted-foreground shadow-[0_3px_12px_-6px_rgba(42,47,90,0.18)] hover:border-[var(--ink-border)] hover:text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pressable"
+        >
+          <span className="flex items-center gap-2.5 min-w-0">
+            <Search className="h-4 w-4 shrink-0 text-foreground/75" aria-hidden="true" />
+            <span className="truncate">{t('dashboard.commandBarPlaceholder')}</span>
+          </span>
+          <span className="hidden sm:inline-flex items-center gap-1 shrink-0" aria-hidden="true">
+            <kbd className="rounded-md border border-border bg-[var(--surface-elevated)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground/80">
+              Ctrl
+            </kbd>
+            <kbd className="rounded-md border border-border bg-[var(--surface-elevated)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground/80">
+              K
+            </kbd>
+          </span>
+        </button>
+
+        {showHeaderCreate && (
+          <div className="hidden sm:flex items-center gap-2.5 ml-auto shrink-0">
+            <Button variant="outline" onClick={() => setImportOpen(true)}>
+              <Upload className="h-3.5 w-3.5" />
+              {t('importCluster.btn')}
+            </Button>
+            <Button variant="default" onClick={() => navigate('/clusters/new')}>
+              <Plus className="h-4 w-4" />
+              {t('dashboard.createCluster')}
+            </Button>
+          </div>
+        )}
+      </header>
+
+      {/* 2. Unified 4-Segment Pastel Summary Ribbon */}
+      {!isLoading && (
+        <SummaryRibbon
+          onlineCount={onlineClusters.length}
+          playerCount={totalOnlinePlayers}
+          crashedClusters={allCrashedClusters}
+          metrics={metrics}
+          steamStatus={steamStatus}
+          isAdmin={isAdmin}
+        />
+      )}
+
+      {/* Setup Blockers (only when truly blocking starts: never contradict active worlds or mock runtime) */}
       <SetupNotices
         items={[
-          ...(isAdmin && steamStatus && !steamStatus.installed && clusters.length > 0
+          ...(isAdmin && steamStatus && !steamStatus.installed && enforceStartPrereqs && onlineClusters.length === 0 && clusters.length > 0
             ? [
                 {
                   key: 'server',
@@ -429,7 +496,7 @@ export function DashboardPage() {
                         href="https://accounts.klei.com/account/game/servers?game=DontStarveTogether"
                         target="_blank"
                         rel="noreferrer"
-                        className="font-medium text-foreground underline underline-offset-2 hover:opacity-80"
+                        className="font-semibold text-foreground underline underline-offset-2 hover:opacity-80"
                       >
                         accounts.klei.com
                       </a>
@@ -445,89 +512,77 @@ export function DashboardPage() {
         ]}
       />
 
-      <section aria-labelledby="dashboard-worlds-heading" className="space-y-3">
-        {clusters.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
-            <div className="flex items-center gap-2">
-              <h2
-                id="dashboard-worlds-heading"
-                className="text-[15px] font-semibold tracking-[-0.01em] text-foreground"
-              >
-                {t('dashboard.clustersHeading')}
-              </h2>
+      {/* Optional Filter & Batch Bar (shown only when 4+ clusters or batchable) */}
+      {(showFilter || showBatchStart || showBatchStop) && (
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          {showFilter ? (
+            <div
+              role="group"
+              aria-label={t('dashboard.filterLabel')}
+              className="inline-flex items-center rounded-full border-[1.5px] border-border bg-card p-1 text-xs shadow-xs"
+            >
+              {(
+                [
+                  { key: 'all', label: `${t('dashboard.filterAll')} ${clusters.length}` },
+                  { key: 'running', label: `${t('dashboard.filterRunning')} ${onlineClusters.length}` },
+                  { key: 'stopped', label: `${t('dashboard.filterStopped')} ${clusters.length - onlineClusters.length}` },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  aria-pressed={clusterFilter === item.key}
+                  onClick={() => setClusterFilter(item.key)}
+                  className={cn(
+                    'min-h-7 rounded-full px-3.5 font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    clusterFilter === item.key
+                      ? 'bg-[var(--shelf-lilac)] text-[var(--shelf-lilac-ink)] border border-[var(--shelf-lilac-border)]'
+                      : 'text-muted-foreground hover:text-foreground border border-transparent',
+                  )}
+                >
+                  {item.label}
+                </button>
+              ))}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {asleepClusters.length > 0 && awakeClusters.length > 0 && (
-                // On narrow screens the not-running list sits below tall cards; give it a shortcut.
-                <a
-                  href="#dashboard-asleep"
-                  className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-[13px] text-muted-foreground hover:text-foreground underline underline-offset-2 xl:hidden"
-                >
-                  {t('dashboard.asleepJump', { count: asleepClusters.length })}
-                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
-              )}
-              {showFilter && (
-                <div
-                  role="group"
-                  aria-label={t('dashboard.filterLabel')}
-                  className="inline-flex items-center rounded-lg border border-border bg-card p-0.5 text-xs"
-                >
-                  {(
-                    [
-                      { key: 'all', label: t('dashboard.filterAll') },
-                      { key: 'running', label: t('dashboard.filterRunning') },
-                      { key: 'stopped', label: t('dashboard.filterStopped') },
-                    ] as const
-                  ).map((item) => (
-                    <button
-                      key={item.key}
-                      type="button"
-                      aria-pressed={clusterFilter === item.key}
-                      onClick={() => setClusterFilter(item.key)}
-                      className={cn(
-                        'min-h-8 rounded-[6px] px-3 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                        clusterFilter === item.key
-                          ? 'bg-[var(--surface-hover)] text-foreground font-medium'
-                          : 'text-muted-foreground hover:text-foreground',
-                      )}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {showBatchStart && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={batchBusy || batchStartTargets.length === 0}
-                  title={batchStartTargets.length === 0 ? (startBlockReason(stoppedOperable[0]) ?? undefined) : undefined}
-                  onClick={() => void runBatch('start', batchStartTargets)}
-                >
-                  <Play className="h-3.5 w-3.5" />
-                  {t('dashboard.startAllClusters')}
-                </Button>
-              )}
-              {showBatchStop && (
-                <Button size="sm" variant="ghost" disabled={batchBusy} onClick={() => setStopAllConfirmOpen(true)}>
-                  <Square className="h-3 w-3" />
-                  {t('dashboard.stopAllClusters')}
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
+          ) : (
+            <div />
+          )}
 
-        {clustersErrorFlag && clustersData && (
-          <p
-            role="status"
-            className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] px-3 py-2 text-[13px] text-amber-800 dark:text-amber-300"
-          >
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            {t('dashboard.staleData', { seconds: Math.max(1, Math.round((Date.now() - clustersUpdatedAt) / 1000)) })}
-          </p>
-        )}
+          <div className="flex flex-wrap items-center gap-2">
+            {showBatchStart && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={batchBusy || batchStartTargets.length === 0}
+                title={batchStartTargets.length === 0 ? (startBlockReason(stoppedOperable[0]) ?? undefined) : undefined}
+                onClick={() => void runBatch('start', batchStartTargets)}
+              >
+                <Play className="h-3.5 w-3.5" />
+                {t('dashboard.startAllClusters')}
+              </Button>
+            )}
+            {showBatchStop && (
+              <Button size="sm" variant="warning" disabled={batchBusy} onClick={() => setStopAllConfirmOpen(true)}>
+                <Square className="h-3 w-3" />
+                {t('dashboard.stopAllClusters')}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {clustersErrorFlag && clustersData && (
+        <p
+          role="status"
+          className="flex items-center gap-2 rounded-2xl border-[1.5px] border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)] px-4 py-2.5 text-[13px] font-medium text-[var(--shelf-butter-ink)]"
+        >
+          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {t('dashboard.staleData', { seconds: Math.max(1, Math.round((Date.now() - clustersUpdatedAt) / 1000)) })}
+        </p>
+      )}
+
+      {/* 3. Main 3-Column Collectible World Catalog Shelf + Dormant Archive Strip */}
+      <section aria-label={t('dashboard.clustersHeading')} className="space-y-4">
         {isLoading ? (
           <DashboardSkeleton />
         ) : clustersErrorFlag && !clustersData ? (
@@ -540,57 +595,59 @@ export function DashboardPage() {
             onImport={() => setImportOpen(true)}
           />
         ) : filteredClusters.length === 0 ? (
-          <div className="rounded-[10px] border border-dashed border-border py-10 px-4 text-center text-[13px] text-muted-foreground">
+          <div className="rounded-[20px] border-[1.5px] border-dashed border-[var(--border-strong)] bg-card/70 py-10 px-4 text-center text-[13px] text-muted-foreground">
             {t('dashboard.filterEmpty')}
           </div>
         ) : (
-          <div className="flex flex-col gap-4">
-            {crashedClusters.length > 0 && (
-              <div>
-              <h3 className="sr-only">{t('dashboard.crashedHeading')}</h3>
-              <ul className="space-y-2">
-                {crashedClusters.map((c) => (
-                  <CrashedWorldRow
+          <>
+            {shelfClusters.length > 0 && (
+              <div
+                className={cn(
+                  'grid gap-5 items-stretch',
+                  shelfClusters.length === 1
+                    ? 'grid-cols-1 max-w-xl'
+                    : shelfClusters.length === 2
+                      ? 'grid-cols-1 md:grid-cols-2'
+                      : 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3',
+                )}
+              >
+                {shelfClusters.map((c, idx) => (
+                  <WorldShelfCard
                     key={c.cluster_id}
-                    cluster={c}
-                    busy={busyClusterId === c.cluster_id || batchBusy}
-                    startBlockReason={startBlockReason(c)}
-                    onRecover={() => startMut.mutate(c.cluster_id)}
-                  />
-                ))}
-              </ul>
-              </div>
-            )}
-            {awakeClusters.length > 0 && (
-              <div className="grid items-start gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,21rem),1fr))]">
-                {awakeClusters.map((c) => (
-                  <WorldCard
-                    key={c.cluster_id}
+                    rank={idx + 1}
+                    tone={pickShelfTone(c, idx)}
                     cluster={c}
                     connectHost={connectHost}
                     hostIsGuess={!publicIpData?.ip}
                     isAdmin={isAdmin}
+                    isEn={isEn}
                     busy={busyClusterId === c.cluster_id || batchBusy}
                     restarting={busyClusterId === c.cluster_id && restartMut.isPending}
+                    startBlockReason={startBlockReason(c)}
                     onStop={() => requestClusterAction('stop', c)}
                     onRestart={() => requestClusterAction('restart', c)}
-                    onStartCrashedShards={() => startCrashedShards(c)}
+                    onRecover={() =>
+                      isClusterActive(c) ? void startCrashedShards(c) : startMut.mutate(c.cluster_id)
+                    }
                   />
                 ))}
               </div>
             )}
+
+            {/* Compact Dormant Archive Strip */}
             {asleepClusters.length > 0 && (
-              <div id="dashboard-asleep" className="scroll-mt-20 space-y-2">
-                {awakeClusters.length > 0 && (
-                  <h3 className="text-[13px] font-medium text-muted-foreground">
-                    {t(asleepClusters.some(isClusterActive) ? 'dashboard.asleepStartingHeading' : 'dashboard.asleepHeading', {
-                      count: asleepClusters.length,
-                    })}
-                  </h3>
-                )}
-                <ul className="rounded-xl surface-card divide-y divide-border">
+              <div
+                id="dashboard-asleep"
+                className="rounded-[18px] border-[1.5px] border-[var(--shelf-dormant-border)] bg-[var(--shelf-dormant)]/90 px-4 py-3 shadow-xs space-y-2.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-display text-[13px] font-semibold text-[var(--shelf-dormant-ink)]">
+                    {t('dashboard.dormantStripLabel', { count: asleepClusters.length })}
+                  </span>
+                </div>
+                <ul className="divide-y divide-[var(--shelf-dormant-border)]/70">
                   {asleepClusters.map((c) => (
-                    <SleepingWorldRow
+                    <DormantWorldRow
                       key={c.cluster_id}
                       cluster={c}
                       busy={busyClusterId === c.cluster_id || batchBusy}
@@ -601,26 +658,94 @@ export function DashboardPage() {
                 </ul>
               </div>
             )}
-          </div>
+          </>
         )}
       </section>
+
+      {/* 4. Two-Part Operational Footer Band: Live Online Survivors + Real Recent Activity */}
+      {!isLoading && clusters.length > 0 && (
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-1">
+          {/* Left: Online Survivors Showcase */}
+          <div className="lg:col-span-7 rounded-[20px] sticker-card bg-card p-5 flex flex-col gap-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-[16px] font-bold text-foreground flex items-center gap-2">
+                <Users className="h-4 w-4 text-primary" aria-hidden="true" />
+                <span>{t('dashboard.liveSurvivorsTitle')}</span>
+              </h2>
+              <span className="rounded-full bg-[var(--shelf-mint)] border border-[var(--shelf-mint-border)] px-2.5 py-0.5 font-mono text-[11.5px] font-semibold text-[var(--shelf-mint-ink)] tabular-nums">
+                {totalOnlinePlayers}
+              </span>
+            </div>
+
+            {allOnlineSurvivors.length === 0 ? (
+              <p className="text-[13px] text-muted-foreground py-3 leading-relaxed">
+                {t('dashboard.liveSurvivorsEmpty')}
+              </p>
+            ) : (
+              <ul className="flex flex-wrap gap-2.5">
+                {allOnlineSurvivors.map((p, idx) => (
+                  <li key={`${p.clusterId}-${p.ku_id || p.name}`}>
+                    <Link
+                      to={`/clusters/${encodeURIComponent(p.clusterId)}/players`}
+                      className="group flex flex-col items-center gap-1 w-[70px] rounded-2xl p-1 hover:bg-[var(--surface-hover)]/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <CharacterAvatar
+                        prefab={p.prefab}
+                        name={p.name}
+                        ringBg={AVATAR_RING_TINTS[idx % AVATAR_RING_TINTS.length]}
+                        className="h-11 w-11 text-xs transition-transform duration-180 motion-safe:group-hover:-translate-y-0.5"
+                      />
+                      <span className="w-full truncate text-center text-[11.5px] font-semibold text-foreground leading-tight">
+                        {p.name}
+                      </span>
+                      <span className="max-w-full truncate rounded-full bg-[var(--shelf-lilac)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--shelf-lilac-ink)] leading-none">
+                        {p.clusterTitle}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Right: Recent Real Activity & Status */}
+          <div className="lg:col-span-5 rounded-[20px] sticker-card bg-card p-5 flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-[16px] font-bold text-foreground">
+                {t('dashboard.recentEventsTitle')}
+              </h2>
+              {isAdmin && (
+                <Link
+                  to="/audit"
+                  className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1"
+                >
+                  <span>{t('nav.audit')}</span>
+                  <ArrowRight className="h-3 w-3" />
+                </Link>
+              )}
+            </div>
+
+            <RecentActivityList
+              logs={auditData?.logs ?? []}
+              clusters={clusters}
+              crashedClusters={allCrashedClusters}
+              steamStatus={steamStatus}
+              locale={i18n.language}
+            />
+          </div>
+        </section>
+      )}
 
       <p className="sr-only" aria-live="polite">
         {liveMessage}
       </p>
 
-      <HostStrip metrics={metrics} steamStatus={steamStatus} isAdmin={isAdmin} />
-
+      {/* Mobile compact import shortcut (primary create sits in mobile header) */}
       {showHeaderCreate && (
-        // On phones, creating and importing are rare; they wait at the end instead of above the worlds.
-        <div className="flex flex-wrap gap-2 sm:hidden">
-          <Button variant="outline" onClick={() => setImportOpen(true)}>
+        <div className="flex sm:hidden">
+          <Button variant="outline" className="w-full" onClick={() => setImportOpen(true)}>
             <Upload className="h-3.5 w-3.5" />
             {t('importCluster.btn')}
-          </Button>
-          <Button variant="outline" onClick={() => navigate('/clusters/new')}>
-            <Plus className="h-3.5 w-3.5" />
-            {t('dashboard.createCluster')}
           </Button>
         </div>
       )}
@@ -677,61 +802,128 @@ export function DashboardPage() {
   )
 }
 
-interface SetupNotice {
-  key: string
-  title: string
-  desc: ReactNode
-  href?: string
-  action: string
-}
+/* ---------------- Unified 4-Segment Pastel Summary Ribbon ---------------- */
 
-/** Blockers before friends can play: one item reads as a banner, several as a short checklist. */
-function SetupNotices({ items }: { items: SetupNotice[] }) {
+function SummaryRibbon({
+  onlineCount,
+  playerCount,
+  crashedClusters,
+  metrics,
+  steamStatus,
+  isAdmin,
+}: {
+  onlineCount: number
+  playerCount: number
+  crashedClusters: ClusterSummary[]
+  metrics?: HostMetrics
+  steamStatus?: SteamStatus
+  isAdmin: boolean
+}) {
   const { t } = useTranslation()
-  if (items.length === 0) return null
+  const firstCrashed = crashedClusters[0]
+  const crashHref = firstCrashed ? `/clusters/${encodeURIComponent(firstCrashed.cluster_id)}/console` : undefined
+
+  const hostHigh = Boolean(
+    metrics && (metrics.cpu_percent >= 85 || metrics.memory_percent >= 85 || metrics.disk_percent >= 85),
+  )
 
   return (
-    <div className="rounded-[10px] border border-amber-500/35 bg-amber-500/[0.07]">
-      {items.length > 1 && (
-        <p className="flex items-center gap-2 px-4 pt-3.5 text-[14px] font-semibold text-foreground">
-          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden="true" />
-          {t('dashboard.setupRemaining', { count: items.length })}
-        </p>
+    <section
+      aria-label={t('dashboard.hostStripLabel')}
+      className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1fr)_minmax(0,1.45fr)_minmax(0,0.95fr)] rounded-[18px] overflow-hidden border-[1.5px] border-border bg-card shadow-[0_4px_16px_-10px_rgba(42,47,90,0.18)] divide-y sm:divide-y-0 sm:divide-x divide-border/70 text-[12.5px] font-semibold tabular-nums"
+    >
+      {/* Segment 1: Mint — Live worlds & online survivors */}
+      <div className="flex items-center gap-2 px-4 py-2.5 bg-[var(--shelf-mint)] text-[var(--shelf-mint-ink)]">
+        <span className="relative inline-flex h-2.5 w-2.5 shrink-0 items-center justify-center" aria-hidden="true">
+          {onlineCount > 0 && <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-500/45 dst-live-ring" />}
+          <span className={cn('relative inline-flex h-2 w-2 rounded-full', onlineCount > 0 ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-muted-foreground/50')} />
+        </span>
+        <span className="truncate">
+          {t('dashboard.ribbonOnlineSummary', { running: onlineCount, players: playerCount })}
+        </span>
+      </div>
+
+      {/* Segment 2: Blush — Urgent Crash Shortcut OR Lilac All Healthy */}
+      {firstCrashed ? (
+        <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-[var(--shelf-blush)] text-[var(--shelf-blush-ink)]">
+          <span className="flex items-center gap-1.5 min-w-0">
+            <CircleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              {t('dashboard.ribbonCrashSummary', { count: crashedClusters.length, name: clusterName(firstCrashed) })}
+            </span>
+          </span>
+          {crashHref && (
+            <Link
+              to={crashHref}
+              className="shrink-0 inline-flex items-center gap-0.5 underline underline-offset-2 hover:opacity-80"
+            >
+              {t('dashboard.ribbonFixNow')}
+              <ArrowRight className="h-3 w-3" />
+            </Link>
+          )}
+        </div>
+      ) : (
+        <div className="flex items-center gap-2 px-4 py-2.5 bg-[var(--shelf-lilac)] text-[var(--shelf-lilac-ink)]">
+          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span className="truncate">{t('dashboard.ribbonAllHealthy')}</span>
+        </div>
       )}
-      <ul className={cn(items.length > 1 && 'divide-y divide-amber-500/20')}>
-        {items.map((item) => (
-          <li
-            key={item.key}
-            className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div className="flex items-start gap-3 min-w-0">
-              {items.length === 1 ? (
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden="true" />
-              ) : (
-                <span className="mt-[7px] ml-[5px] mr-[3px] h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" aria-hidden="true" />
-              )}
-              <div className="min-w-0 space-y-0.5">
-                <p className={cn('text-foreground', items.length === 1 ? 'text-[14px] font-semibold' : 'text-[13px] font-medium')}>
-                  {item.title}
-                </p>
-                <p className="text-[13px] text-muted-foreground text-pretty">{item.desc}</p>
-              </div>
-            </div>
-            {item.href && (
-              <Link
-                to={item.href}
-                className={cn(buttonVariants({ variant: 'warning', size: 'sm' }), 'shrink-0 self-start sm:self-auto')}
-              >
-                {item.action}
-                <ArrowRight className="h-3.5 w-3.5" />
+
+      {/* Segment 3: Sky — Host CPU / RAM / Disk */}
+      <div
+        className={cn(
+          'flex items-center gap-2 px-4 py-2.5 truncate',
+          hostHigh
+            ? 'bg-[var(--shelf-blush)] text-[var(--shelf-blush-ink)]'
+            : 'bg-[var(--shelf-sky)] text-[var(--shelf-sky-ink)]',
+        )}
+      >
+        {hostHigh && <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+        <span className="truncate">
+          {metrics
+            ? t('dashboard.ribbonHostSummary', {
+                cpu: Math.round(metrics.cpu_percent),
+                memUsed: (metrics.memory_used_mb / 1024).toFixed(1),
+                memTotal: (metrics.memory_total_mb / 1024).toFixed(0),
+                disk: Math.round(metrics.disk_used_gb),
+              })
+            : `${t('dashboard.hostStripLabel')} —`}
+        </span>
+      </div>
+
+      {/* Segment 4: Butter — DST Server Build / Update */}
+      <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-[var(--shelf-butter)] text-[var(--shelf-butter-ink)]">
+        {steamStatus ? (
+          steamStatus.installed ? (
+            steamStatus.update_needed && isAdmin ? (
+              <Link to="/steam" className="truncate hover:underline flex items-center gap-1.5 w-full justify-between">
+                <span className="truncate">
+                  {t('dashboard.ribbonServerUpdate', { version: steamStatus.local_version || '—' })}
+                </span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" />
               </Link>
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
+            ) : (
+              <span className="truncate">
+                {t('dashboard.ribbonServerUpToDate', { version: steamStatus.local_version || '—' })}
+              </span>
+            )
+          ) : isAdmin ? (
+            <Link to="/steam" className="truncate hover:underline flex items-center gap-1.5 w-full justify-between">
+              <span>{t('steam.notInstalled')}</span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+            </Link>
+          ) : (
+            <span>{t('steam.notInstalled')}</span>
+          )
+        ) : (
+          <span>{t('dashboard.serverVersion')} —</span>
+        )}
+      </div>
+    </section>
   )
 }
+
+/* ---------------- Collectible 3-Column World Shelf Card ---------------- */
 
 const SEASON_ICON: Record<string, typeof Flame> = {
   autumn: Flame,
@@ -740,243 +932,6 @@ const SEASON_ICON: Record<string, typeof Flame> = {
   summer: Sun,
 }
 
-function WorldCard({
-  cluster: c,
-  connectHost,
-  hostIsGuess,
-  isAdmin,
-  busy,
-  restarting,
-  onStop,
-  onRestart,
-  onStartCrashedShards,
-}: {
-  cluster: ClusterSummary
-  connectHost: string
-  hostIsGuess: boolean
-  isAdmin: boolean
-  busy: boolean
-  restarting: boolean
-  onStop: () => void
-  onRestart: () => void
-  onStartCrashedShards: () => void
-}) {
-  const { t, i18n } = useTranslation()
-  const isEn = i18n.language === 'en-US'
-  const name = clusterName(c)
-  const health = getClusterHealth(c.master_status, c.caves_enabled, c.caves_status)
-  const restarts = totalRestarts(c)
-  const lit = health === 'running' && c.world_info?.day > 0 && c.has_token
-  // Forest down means nobody can be in the world, whatever the caves report.
-  const masterCrashed = c.master_status.state === 'crashed'
-  const running = c.master_status.state === 'running'
-  const canOperate = c.effective_role === 'admin' || c.effective_role === 'operator'
-  const players = c.world_info?.online_players ?? []
-  const overviewHref = `/clusters/${encodeURIComponent(c.cluster_id)}/overview`
-  const forWorld = (action: string) => t('dashboard.ariaFor', { action, name })
-
-  return (
-    <article
-      aria-label={name}
-      className={cn(
-        '@container flex flex-col rounded-xl surface-card surface-interactive overflow-hidden',
-        lit && 'border-[color-mix(in_srgb,var(--ember)_55%,var(--border))]',
-      )}
-    >
-      <header className="flex items-start justify-between gap-3 px-5 pt-4">
-        <div className="min-w-0">
-          <h3 className="min-w-0">
-            <Link
-              to={overviewHref}
-              className="block truncate text-[16px] font-semibold tracking-[-0.015em] text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
-            >
-              {name}
-            </Link>
-          </h3>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">
-            {t(`dashboard.modes.${c.game_mode}`, c.game_mode)}
-            <span aria-hidden="true" className="mx-1.5 opacity-50">
-              ·
-            </span>
-            {c.caves_enabled ? t('dashboard.worldsForestCaves') : t('dashboard.worldsForestOnly')}
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-1.5">
-          <StartupStatus cluster={c} health={health} />
-          {restarts > 0 && health !== 'crashed' && (
-            <Link
-              to={`/clusters/${encodeURIComponent(c.cluster_id)}/console`}
-              aria-label={t('dashboard.crashRestartsAria', { name })}
-              className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[12px] font-medium text-amber-800 underline decoration-dotted underline-offset-2 hover:decoration-solid dark:text-amber-300"
-            >
-              <CircleAlert className="h-3 w-3 shrink-0" aria-hidden="true" />
-              {lastCrashAt(c)
-                ? t('dashboard.crashRestartsAt', { count: restarts, time: formatWhen(lastCrashAt(c), i18n.language) })
-                : t('dashboard.crashRestarts', { count: restarts })}
-            </Link>
-          )}
-        </div>
-      </header>
-
-      {health === 'crashed' && (
-        // One shard down while the other runs: an amber section of this card, not a second card.
-        <div className="mx-5 mt-4 space-y-2.5 rounded-lg bg-amber-500/[0.08] px-3.5 py-3">
-          <p className="flex items-center gap-1.5 text-[13px] font-semibold text-foreground">
-            <CircleAlert className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden="true" />
-            {isAutoRecovering(c)
-              ? t('dashboard.autoRecovering')
-              : c.master_status.state === 'running'
-                ? t('dashboard.readyCavesCrashed')
-                : t('dashboard.readyForestCrashed')}
-          </p>
-          <CrashDiagnosis cluster={c} />
-          <CrashActions
-            cluster={c}
-            busy={busy}
-            blockReason={null}
-            recoverLabel={t('dashboard.restartShard', { shard: crashedShardNames(c, t).join('、') })}
-            recoverAnywayLabel={t('dashboard.restartShardAnyway', { shard: crashedShardNames(c, t).join('、') })}
-            onRecover={onStartCrashedShards}
-            primary={false}
-          />
-        </div>
-      )}
-
-      {masterCrashed ? (
-        <div className="flex-1" />
-      ) : (
-        <div className="grid flex-1 content-start items-start gap-x-8 gap-y-5 px-5 py-5 @md:grid-cols-2 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,1.15fr)] @3xl:items-center">
-          <div className="flex min-w-0 flex-col gap-5 @3xl:grid @3xl:grid-cols-2 @3xl:gap-8">
-            <WorldClock cluster={c} running={running} />
-            {running && <PlayerList players={players} max={c.max_players} isEn={isEn} />}
-          </div>
-          {running && (
-            <JoinInfo
-              cluster={c}
-              connectHost={connectHost}
-              hostIsGuess={hostIsGuess}
-              isAdmin={isAdmin}
-            />
-          )}
-        </div>
-      )}
-
-      {/* Each shard's own state, always in view: which half of the world came up, and what it costs the host. */}
-      <div
-        className={cn(
-          'grid border-t border-border bg-[var(--surface-elevated)]/40',
-          c.caves_enabled && c.caves_status
-            ? 'divide-y divide-border @xl:grid-cols-2 @xl:divide-x @xl:divide-y-0'
-            : '',
-        )}
-      >
-        <ShardDetail label={t('common.masterShort')} port={c.master_port} status={c.master_status} />
-        {c.caves_enabled && c.caves_status && (
-          <ShardDetail label={t('common.cavesShort')} port={c.caves_port} status={c.caves_status} />
-        )}
-      </div>
-
-      <footer className="flex flex-wrap items-center justify-end gap-x-2 gap-y-2 border-t border-border px-5 py-3">
-        <p className="mr-auto w-full min-w-0 text-[12px] text-muted-foreground @xl:w-auto">
-          {t('dashboard.clusterDir')} <code className="text-foreground/85">{c.cluster_id}</code>
-          {c.auto_restart && (
-            <>
-              <span aria-hidden="true" className="mx-1.5 opacity-50">
-                ·
-              </span>
-              {t('dashboard.autoRestartOn')}
-            </>
-          )}
-        </p>
-        {canOperate && (
-          <>
-            <Button size="sm" variant="ghost" disabled={busy} onClick={onStop} aria-label={forWorld(t('dashboard.stopAll'))}>
-              <Square className="h-3 w-3" />
-              {t('dashboard.stopAll')}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={busy}
-              onClick={onRestart}
-              aria-label={forWorld(health === 'crashed' ? t('dashboard.restartWholeWorld') : t('dashboard.restartAll'))}
-            >
-              <RotateCw className={cn('h-3.5 w-3.5', restarting && 'animate-spin')} />
-              {/* Next to "restart caves only", the full restart must say it takes everyone out. */}
-              {health === 'crashed' ? t('dashboard.restartWholeWorld') : t('dashboard.restartAll')}
-            </Button>
-          </>
-        )}
-        <Link
-          to={overviewHref}
-          aria-label={forWorld(t('dashboard.openCluster'))}
-          className={cn(buttonVariants({ size: 'sm', variant: 'outline' }), 'group')}
-        >
-          <span>{t('dashboard.openCluster')}</span>
-          <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 motion-safe:group-hover:translate-x-0.5" />
-        </Link>
-      </footer>
-    </article>
-  )
-}
-
-/** Did the world start? The backend only reports "running" once the shard has loaded its world. */
-function StartupStatus({ cluster: c, health }: { cluster: ClusterSummary; health: CompositeClusterHealth }) {
-  const { t } = useTranslation()
-  const masterUp = c.master_status.state === 'running'
-
-  let tone: 'ok' | 'wait' | 'warn' = 'wait'
-  let text = t('common.starting')
-  if (health === 'running') {
-    tone = 'ok'
-    text = t('dashboard.startOk')
-  } else if (health === 'crashed') {
-    // A partial crash is serious but not total: amber, not the red of a dead world.
-    tone = 'warn'
-    text = t('dashboard.startPartlyCrashed')
-  } else if (health === 'degraded') {
-    tone = 'warn'
-    text = masterUp ? t('dashboard.startCavesDown') : t('dashboard.startForestDown')
-  } else if (health === 'stopping') {
-    text = t('common.stopping')
-  }
-  const uptime = health === 'running' ? c.master_status.uptime_sec : 0
-
-  return (
-    <div className="flex flex-col items-end gap-1">
-      <p
-        className={cn(
-          'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-semibold',
-          tone === 'ok' && 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-400',
-          tone === 'warn' && 'bg-amber-500/12 text-amber-800 dark:text-amber-300',
-          tone === 'wait' && 'bg-[var(--surface-elevated)] text-muted-foreground',
-        )}
-      >
-        {tone === 'ok' ? (
-          <span className="relative inline-flex h-2 w-2 shrink-0 items-center justify-center" aria-hidden="true">
-            <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-500/45 dst-live-ring" />
-            <span className="relative inline-flex h-[7px] w-[7px] rounded-full bg-emerald-600 dark:bg-emerald-500" />
-          </span>
-        ) : tone === 'warn' ? (
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        ) : (
-          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
-        )}
-        {text}
-      </p>
-      {uptime > 0 && (
-        <p className="text-[12px] text-muted-foreground tabular-nums">
-          {t('dashboard.uptime')} {formatUptime(uptime)}
-        </p>
-      )}
-    </div>
-  )
-}
-
-/**
- * The mod a crash points at, its readable name, and whether the owner has already turned it off.
- * Shares the Mods page's query key, so coming back from that page shows the change immediately.
- */
 function useSuspectMod(c: ClusterSummary) {
   const { i18n } = useTranslation()
   const diagnosis = diagnoseCrash(crashErrors(c))
@@ -1003,240 +958,456 @@ function useSuspectMod(c: ClusterSummary) {
     modId,
     shard,
     libraryName,
-    // A placeholder name tells the owner nothing; show the workshop ID with a link instead.
     modKnown: Boolean(libraryName && !PLACEHOLDER_MOD_NAME.test(libraryName)),
     disabled: Boolean(installed && !installed.enabled),
   }
 }
 
-/**
- * What happened, when, and what to do about it, in plain words. The raw trace stays one
- * click away for whoever can read it, so the summary line never gets truncated mid-path.
- */
-function CrashDiagnosis({ cluster: c }: { cluster: ClusterSummary }) {
-  const { t, i18n } = useTranslation()
-  const errors = crashErrors(c)
-  const { diagnosis, libraryName, modKnown, disabled } = useSuspectMod(c)
-  const restarts = totalRestarts(c)
-  const pending = isAutoRecovering(c)
-  const when = formatWhen(lastCrashAt(c), i18n.language)
-
-  const status = [
-    when ? t('dashboard.crashedAt', { time: when }) : '',
-    pending
-      ? t('dashboard.autoRestartPending')
-      : restarts > 0 && c.auto_restart
-        ? t('dashboard.crashedAutoRestarted', { count: restarts })
-        : '',
-  ]
-    .filter(Boolean)
-    .join(' · ')
-
-  return (
-    <div className="min-w-0 space-y-1">
-      {status && (
-        <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
-          {pending && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />}
-          {status}
-        </p>
-      )}
-      <p className="text-[13px] text-foreground text-pretty">
-        {diagnosis?.kind === 'mod' && disabled ? (
-          t('dashboard.diagnoseModDisabled', {
-            name: modKnown ? libraryName : t('dashboard.workshopModId', { id: diagnosis.modId }),
-          })
-        ) : diagnosis?.kind === 'mod' ? (
-          modKnown ? (
-            t('dashboard.diagnoseMod', { name: libraryName })
-          ) : (
-            <>
-              {t('dashboard.diagnoseModUnnamedPrefix')}
-              <a
-                href={`https://steamcommunity.com/sharedfiles/filedetails/?id=${diagnosis.modId}`}
-                target="_blank"
-                rel="noreferrer"
-                className="font-medium underline underline-offset-2 hover:opacity-80"
-              >
-                {t('dashboard.workshopModId', { id: diagnosis.modId })}
-                <ExternalLink className="ml-0.5 inline h-3 w-3 align-[-1px]" aria-label={t('dashboard.opensSteam')} />
-              </a>
-              {t('dashboard.diagnoseModUnnamedSuffix')}
-            </>
-          )
-        ) : diagnosis?.kind === 'oom'
-            ? t('dashboard.diagnoseOom')
-            : t('dashboard.crashedHint')}
-      </p>
-      {errors.length > 0 && (
-        <details className="group">
-          <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-sm text-[12px] text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-            <span className="group-open:hidden">{t('dashboard.showFullError')}</span>
-            <span className="hidden group-open:inline">{t('dashboard.hideFullError')}</span>
-          </summary>
-          <pre className="mt-1.5 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-md bg-[var(--surface-terminal)] px-3 py-2 font-mono text-[12px] leading-relaxed text-[var(--foreground)]">
-            {errors.join('\n\n')}
-          </pre>
-        </details>
-      )}
-    </div>
-  )
-}
-
-/** The action that fixes the cause, when the cause is known; the logs otherwise. */
-function CrashActions({
+function WorldShelfCard({
+  rank,
+  tone,
   cluster: c,
+  connectHost,
+  hostIsGuess,
+  isAdmin,
+  isEn,
   busy,
-  blockReason,
-  recoverLabel,
-  recoverAnywayLabel,
-  onRecover,
-  primary,
-}: {
-  cluster: ClusterSummary
-  busy: boolean
-  blockReason: string | null
-  recoverLabel: string
-  /** Used once a cause is known and still in place: restarting unchanged is then a fallback. */
-  recoverAnywayLabel: string
-  onRecover: () => void
-  /** Only the page-level crash row gets a filled button; inside a card everything stays outlined. */
-  primary: boolean
-}) {
-  const { t } = useTranslation()
-  const name = clusterName(c)
-  const canOperate = c.effective_role === 'admin' || c.effective_role === 'operator'
-  const { diagnosis, modId, shard, disabled } = useSuspectMod(c)
-  const pending = isAutoRecovering(c)
-  const base = `/clusters/${encodeURIComponent(c.cluster_id)}`
-  const forWorld = (action: string) => t('dashboard.ariaFor', { action, name })
-  // Deep link straight to the offending mod on the right shard's Mods page, until it has been turned off.
-  const fixHref =
-    modId && !disabled && canOperate ? `${base}/mods?shard=${shard}&mod=${encodeURIComponent(modId)}` : null
-  // Once the cause is dealt with (mod off), restarting is the next step, not a gamble.
-  const causeOpen = Boolean(diagnosis) && !disabled
-  const label = causeOpen ? recoverAnywayLabel : recoverLabel
-  const restartIsPrimary = primary && disabled
-
-  return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-      {!canOperate && <span className="text-[13px] text-muted-foreground">{t('dashboard.needOperator')}</span>}
-      {canOperate && blockReason && <span className="text-[13px] text-muted-foreground">{blockReason}</span>}
-      {fixHref && (
-        <Link
-          to={fixHref}
-          aria-label={forWorld(t('dashboard.fixMod'))}
-          className={buttonVariants({ size: 'sm', variant: primary ? 'default' : 'outline' })}
-        >
-          {t('dashboard.fixMod')}
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
-      )}
-      {canOperate && !pending && disabled && (
-        <Button
-          size="sm"
-          variant={restartIsPrimary ? 'default' : 'outline'}
-          disabled={busy || !!blockReason}
-          onClick={onRecover}
-          aria-label={forWorld(label)}
-        >
-          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCw className="h-3.5 w-3.5" />}
-          {label}
-        </Button>
-      )}
-      {diagnosis?.kind === 'oom' && canOperate && (
-        <Link to={`${base}/mods`} aria-label={forWorld(t('dashboard.viewMods'))} className={buttonVariants({ size: 'sm', variant: 'outline' })}>
-          {t('dashboard.viewMods')}
-        </Link>
-      )}
-      <Link
-        to={`${base}/console`}
-        aria-label={forWorld(t('dashboard.viewLogs'))}
-        className={buttonVariants({
-          size: 'sm',
-          variant: primary && !fixHref && !restartIsPrimary ? 'default' : 'outline',
-        })}
-      >
-        <Terminal className="h-3.5 w-3.5" />
-        {t('dashboard.viewLogs')}
-      </Link>
-      {canOperate && !pending && !disabled && (
-        // Restarting is offered, but never as the loudest choice: it already failed at least once.
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={busy || !!blockReason}
-          onClick={onRecover}
-          aria-label={forWorld(label)}
-        >
-          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCw className="h-3.5 w-3.5" />}
-          {label}
-        </Button>
-      )}
-    </div>
-  )
-}
-
-/** A world that crashed completely: pinned above everything. */
-function CrashedWorldRow({
-  cluster: c,
-  busy,
+  restarting,
   startBlockReason,
+  onStop,
+  onRestart,
   onRecover,
 }: {
+  rank: number
+  tone: ShelfTone
   cluster: ClusterSummary
+  connectHost: string
+  hostIsGuess: boolean
+  isAdmin: boolean
+  isEn: boolean
   busy: boolean
+  restarting: boolean
   startBlockReason: string | null
+  onStop: () => void
+  onRestart: () => void
   onRecover: () => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const [joinOpen, setJoinOpen] = useState(false)
+  const [pwdVisible, setPwdVisible] = useState(false)
+
   const name = clusterName(c)
-  const overviewHref = `/clusters/${encodeURIComponent(c.cluster_id)}/overview`
-  // While the backend is still auto-restarting, this is a recovery in progress, not an emergency.
-  const recovering = isAutoRecovering(c)
+  const health = getClusterHealth(c.master_status, c.caves_enabled, c.caves_status)
+  const crashed = health === 'crashed'
+  const running = c.master_status.state === 'running'
+  const canOperate = c.effective_role === 'admin' || c.effective_role === 'operator'
+  const players = c.world_info?.online_players ?? []
+  const shownPlayers = players.slice(0, MAX_CARD_AVATARS)
+  const extraPlayers = Math.max(0, players.length - shownPlayers.length)
+  const info = c.world_info
+  const clockKnown = Boolean(info?.season && info.season !== 'unknown' && info.day > 0)
+  const SeasonIcon = SEASON_ICON[info?.season ?? 'autumn'] ?? Flame
+  const base = `/clusters/${encodeURIComponent(c.cluster_id)}`
+  const overviewHref = `${base}/overview`
+  const forWorld = (action: string) => t('dashboard.ariaFor', { action, name })
+  const palette = SHELF_STYLES[tone]
+
+  const connectCmd = c.master_port ? formatConnectCommand(connectHost, c.master_port, c.cluster_password) : ''
+  const copyConnect = async () => {
+    if (!connectCmd) return
+    const ok = await copyTextWithFallback(connectCmd)
+    if (ok) toast.success(t('dashboard.connectCopied'))
+    else toast.error(t('common.copyFailed'))
+  }
+
+  const { diagnosis, modId, shard, libraryName, modKnown, disabled } = useSuspectMod(c)
+  const errors = crashErrors(c)
+  const pendingRecover = isAutoRecovering(c)
+  const fixHref =
+    crashed && modId && !disabled && canOperate ? `${base}/mods?shard=${shard}&mod=${encodeURIComponent(modId)}` : null
+  const crashedShardsText = crashedShardNames(c, t).join('、')
+  const crashTime = formatWhen(lastCrashAt(c), i18n.language)
 
   return (
-    <li
-      className={cn(
-        'flex items-start gap-4 rounded-xl border px-4 py-3.5 sm:px-5',
-        recovering ? 'border-amber-500/40 bg-amber-500/[0.07]' : 'border-red-500/40 bg-red-500/[0.07]',
-      )}
+    <article
+      aria-label={name}
+      style={{ animationDelay: `${Math.min(rank - 1, 5) * 40}ms` }}
+      className="relative sticker-outer surface-interactive surface-lift shelf-settle flex flex-col"
     >
-      <CircleAlert
-        className={cn(
-          'mt-0.5 h-5 w-5 shrink-0',
-          recovering ? 'text-amber-700 dark:text-amber-400' : 'text-red-700 dark:text-red-400',
-        )}
-        aria-hidden="true"
-      />
-      <div className="min-w-0 flex-1 space-y-2.5">
-        <div className="space-y-1">
-          <p className="text-[14px] font-semibold text-foreground">
-            <Link to={overviewHref} className="hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
+      {/* Signature Notched Corner Ribbon Flag */}
+      <RibbonFlag rank={rank} tone={tone} className="absolute -top-1.5 left-5 z-10" />
+
+      {/* Inner Pastel Collectible Board wrapped inside crisp white vinyl sticker frame */}
+      <div
+        className="flex flex-1 flex-col rounded-[18px] border-[1.5px] px-4.5 pt-4 pb-4.5 gap-3.5"
+        style={{
+          backgroundColor: palette.bg,
+          borderColor: palette.border,
+        }}
+      >
+
+      {/* Header: Centered World Title + Compact Power Utilities */}
+      <header className="flex items-start justify-between gap-2 pl-9 min-h-[30px]">
+        <div className="min-w-0 flex-1 text-center">
+          <h2 className="min-w-0">
+            <Link
+              to={overviewHref}
+              className="font-display block truncate text-[20px] font-bold leading-tight text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
+            >
               {name}
             </Link>
-            <span className="font-normal text-muted-foreground"> · </span>
-            {recovering
-              ? t('dashboard.autoRecovering')
-              : t('dashboard.shardCrashed', { shards: crashedShardNames(c, t).join('、') })}
-          </p>
-          <CrashDiagnosis cluster={c} />
+          </h2>
         </div>
-        <CrashActions
-          cluster={c}
-          busy={busy}
-          blockReason={startBlockReason}
-          recoverLabel={t('dashboard.recoverWorld')}
-          recoverAnywayLabel={t('dashboard.restartAnyway')}
-          onRecover={onRecover}
-          primary
+
+        {/* Compact quick stop/restart utilities for running worlds */}
+        {canOperate && !crashed && (
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onRestart}
+              title={t('dashboard.restartAll')}
+              aria-label={forWorld(t('dashboard.restartAll'))}
+              className="flex h-7 w-7 items-center justify-center rounded-full bg-card/80 border border-border text-muted-foreground hover:border-[var(--ink-border)] hover:text-foreground transition-colors cursor-pointer pressable disabled:opacity-45"
+            >
+              <RotateCw className={cn('h-3.5 w-3.5', restarting && 'animate-spin')} />
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onStop}
+              title={t('dashboard.stopAll')}
+              aria-label={forWorld(t('dashboard.stopAll'))}
+              className="flex h-7 w-7 items-center justify-center rounded-full bg-card/80 border border-border text-muted-foreground hover:border-[var(--shelf-blush-border)] hover:bg-[var(--shelf-blush)] hover:text-[var(--shelf-blush-ink)] transition-colors cursor-pointer pressable disabled:opacity-45"
+            >
+              <Square className="h-3 w-3" />
+            </button>
+          </div>
+        )}
+      </header>
+
+      {/* Centerpiece Cast & Clock Showcase (directly honoring Comp 3) */}
+      <div className="flex flex-wrap items-center justify-center gap-3 py-1 min-h-[68px]">
+        <DSTClockHeroDial
+          day={clockKnown ? info.day : undefined}
+          phase={clockKnown ? info.phase : undefined}
+          season={clockKnown ? info.season : 'autumn'}
+          className={cn('h-15 w-15 shrink-0', !running && !clockKnown && 'opacity-70')}
         />
+
+        {players.length > 0 ? (
+          <div className="flex items-center gap-2 flex-wrap justify-center">
+            {shownPlayers.map((p, idx) => (
+              <div
+                key={p.ku_id || p.name}
+                title={formatCharacterName(p.prefab, isEn) || p.name}
+                className="flex flex-col items-center gap-1 w-12"
+              >
+                <CharacterAvatar
+                  prefab={p.prefab}
+                  name={p.name}
+                  ringBg={AVATAR_RING_TINTS[(idx + rank) % AVATAR_RING_TINTS.length]}
+                  className="h-10 w-10 text-[10px]"
+                />
+                <span className="w-full truncate text-center text-[10.5px] font-semibold text-foreground/90 leading-none">
+                  {p.name}
+                </span>
+              </div>
+            ))}
+            {extraPlayers > 0 && (
+              <span className="font-display flex h-9 w-9 items-center justify-center rounded-full bg-card border-[1.5px] border-[var(--ink-border)]/35 ring-2 ring-[var(--sticker-keyline)] text-xs font-bold text-foreground">
+                +{extraPlayers}
+              </span>
+            )}
+          </div>
+        ) : (
+          <button
+            type="button"
+            disabled={!connectCmd || !c.has_token}
+            onClick={() => setJoinOpen((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-[var(--ink-border)]/70 bg-card px-3.5 py-1.5 text-xs font-semibold text-foreground hover:bg-[var(--surface-hover)] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-default pressable"
+          >
+            <Link2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+            <span>{c.has_token ? t('dashboard.directConnectReady') : t('dashboard.tokenMissing')}</span>
+          </button>
+        )}
       </div>
-    </li>
+
+      {/* Centered Season / Day / Capacity Nameplate Pill */}
+      <div className="flex justify-center">
+        <div className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-[var(--ink-border)]/75 bg-card px-3.5 py-1 text-xs font-semibold text-foreground tabular-nums shadow-2xs">
+          {clockKnown ? (
+            <>
+              <SeasonIcon
+                className="h-3.5 w-3.5 shrink-0"
+                style={{ color: `var(--season-${info.season})` }}
+                aria-hidden="true"
+              />
+              <span>{t(`dashboard.seasons.${info.season}`, info.season)}</span>
+              <span aria-hidden="true" className="opacity-40">
+                ·
+              </span>
+              <span className="font-display">{t('dashboard.day', { day: info.day })}</span>
+            </>
+          ) : (
+            <span>{t('dashboard.worldWaking')}</span>
+          )}
+          <span aria-hidden="true" className="opacity-40">
+            ·
+          </span>
+          <span className="font-mono">
+            {players.length}/{c.max_players}
+          </span>
+        </div>
+      </div>
+
+      {/* Prominent Crash Banner Pill + Diagnosis Details (when crashed) */}
+      {crashed && (
+        <div className="space-y-2">
+          <div
+            role="alert"
+            className="rounded-full bg-destructive px-3.5 py-1.5 text-center text-xs font-bold text-destructive-foreground shadow-xs truncate"
+          >
+            {pendingRecover
+              ? t('dashboard.autoRecovering')
+              : `${t('dashboard.shardCrashed', { shards: crashedShardsText })}${
+                  diagnosis?.kind === 'mod'
+                    ? ` · ${modKnown ? libraryName : `#${diagnosis.modId}`}`
+                    : crashTime
+                      ? ` · ${crashTime}`
+                      : ''
+                }`}
+          </div>
+
+          <div className="rounded-2xl border border-[var(--shelf-blush-border)] bg-card/90 px-3 py-2 text-[12px] text-foreground space-y-1">
+            <p className="leading-snug text-pretty">
+              {diagnosis?.kind === 'mod' && disabled ? (
+                t('dashboard.diagnoseModDisabled', {
+                  name: modKnown ? libraryName : t('dashboard.workshopModId', { id: diagnosis.modId }),
+                })
+              ) : diagnosis?.kind === 'mod' ? (
+                modKnown ? (
+                  t('dashboard.diagnoseMod', { name: libraryName })
+                ) : (
+                  <>
+                    {t('dashboard.diagnoseModUnnamedPrefix')}
+                    <a
+                      href={`https://steamcommunity.com/sharedfiles/filedetails/?id=${diagnosis.modId}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-semibold underline underline-offset-2"
+                    >
+                      {t('dashboard.workshopModId', { id: diagnosis.modId })}
+                      <ExternalLink className="ml-0.5 inline h-3 w-3 align-[-1px]" aria-label={t('dashboard.opensSteam')} />
+                    </a>
+                    {t('dashboard.diagnoseModUnnamedSuffix')}
+                  </>
+                )
+              ) : diagnosis?.kind === 'oom' ? (
+                t('dashboard.diagnoseOom')
+              ) : (
+                t('dashboard.crashedHint')
+              )}
+            </p>
+            {errors.length > 0 && (
+              <details className="group">
+                <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-[11.5px] font-semibold text-muted-foreground underline underline-offset-2 hover:text-foreground [&::-webkit-details-marker]:hidden">
+                  <span className="group-open:hidden">{t('dashboard.showFullError')}</span>
+                  <span className="hidden group-open:inline">{t('dashboard.hideFullError')}</span>
+                </summary>
+                <pre className="mt-1.5 max-h-36 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-[var(--surface-terminal)] px-2.5 py-2 font-mono text-[11px] leading-relaxed text-[#f6f2ec]">
+                  {errors.join('\n\n')}
+                </pre>
+              </details>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Paired Master / Caves Status Chips */}
+      <div className="grid grid-cols-2 gap-2">
+        <ShardPill label={t('common.masterShort')} status={c.master_status} />
+        {c.caves_enabled && c.caves_status ? (
+          <ShardPill label={t('common.cavesShort')} status={c.caves_status} />
+        ) : (
+          <div className="flex items-center justify-center gap-1.5 rounded-full border border-border/70 bg-card/75 px-2.5 py-1.5 text-[11.5px] font-semibold text-muted-foreground truncate">
+            <span>{t('common.cavesShort')}</span>
+            <span className="opacity-75">{t('dashboard.cavesOff')}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Inline Expandable Direct Connect & Room Info Drawer */}
+      {joinOpen && (
+        <div className="rounded-2xl border border-border bg-card/95 p-3 text-xs space-y-2">
+          {!c.has_token ? (
+            <div className="space-y-1.5">
+              <p className="text-muted-foreground leading-snug">{t('dashboard.joinBlockedByToken')}</p>
+              {isAdmin && (
+                <Link to="/settings" className="font-semibold text-primary hover:underline inline-flex items-center gap-1">
+                  {t('dashboard.goSettingsToken')}
+                  <ArrowRight className="h-3 w-3" />
+                </Link>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">{t('dashboard.roomPassword')}</span>
+                {c.cluster_password ? (
+                  <span className="inline-flex items-center gap-1 font-mono font-semibold text-foreground">
+                    <span>{pwdVisible ? c.cluster_password : '••••••'}</span>
+                    <button
+                      type="button"
+                      onClick={() => setPwdVisible((v) => !v)}
+                      aria-label={pwdVisible ? t('dashboard.hidePassword') : t('dashboard.showPassword')}
+                      className="p-0.5 rounded hover:bg-[var(--surface-hover)] cursor-pointer"
+                    >
+                      {pwdVisible ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    </button>
+                    <CopyButton value={c.cluster_password} label={t('dashboard.copyPassword')} />
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">{t('dashboard.noPassword')}</span>
+                )}
+              </div>
+              {connectCmd && (
+                <Button size="sm" variant="outline" className="w-full" onClick={() => void copyConnect()}>
+                  <Copy className="h-3.5 w-3.5" />
+                  {t('dashboard.copyDirectConnect')}
+                </Button>
+              )}
+              {hostIsGuess && (
+                <p className="text-[11px] text-[var(--shelf-butter-ink)] leading-snug">
+                  {t('dashboard.hostGuessWarning', { host: connectHost })}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Bottom Twin Action Row (matching Comp 3's crisp dual buttons) */}
+      <footer className="mt-auto grid grid-cols-2 gap-2.5 pt-1">
+        {crashed ? (
+          <>
+            <Link
+              to={`${base}/console`}
+              aria-label={forWorld(t('dashboard.viewLogs'))}
+              className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'w-full h-9 rounded-xl')}
+            >
+              <Terminal className="h-3.5 w-3.5" />
+              {t('dashboard.viewLogs')}
+            </Link>
+            {fixHref ? (
+              <Link
+                to={fixHref}
+                aria-label={forWorld(t('dashboard.fixMod'))}
+                className={cn(buttonVariants({ variant: 'default', size: 'sm' }), 'w-full h-9 rounded-xl')}
+              >
+                {t('dashboard.fixMod')}
+              </Link>
+            ) : canOperate && !pendingRecover ? (
+              <Button
+                size="sm"
+                variant="default"
+                className="w-full h-9 rounded-xl"
+                disabled={busy || !!startBlockReason}
+                onClick={onRecover}
+                aria-label={forWorld(t('dashboard.recoverWorld'))}
+              >
+                {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCw className="h-3.5 w-3.5" />}
+                {isClusterActive(c)
+                  ? t('dashboard.restartShard', { shard: crashedShardsText })
+                  : t('dashboard.recoverWorld')}
+              </Button>
+            ) : (
+              <Link
+                to={overviewHref}
+                className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'w-full h-9 rounded-xl')}
+              >
+                {t('dashboard.openCluster')}
+              </Link>
+            )}
+          </>
+        ) : (
+          <>
+            {players.length > 0 ? (
+              <Link
+                to={`${base}/console`}
+                aria-label={forWorld(t('dashboard.quickConsole'))}
+                className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'w-full h-9 rounded-xl')}
+              >
+                <Terminal className="h-3.5 w-3.5" />
+                {t('dashboard.quickConsole')}
+              </Link>
+            ) : (
+              <Button
+                size="sm"
+                variant="outline"
+                className="w-full h-9 rounded-xl"
+                disabled={!connectCmd || !c.has_token}
+                onClick={() => void copyConnect()}
+                aria-label={forWorld(t('dashboard.copyDirectConnect'))}
+              >
+                <Copy className="h-3.5 w-3.5" />
+                {t('common.copyConnectCmd')}
+              </Button>
+            )}
+            <Link
+              to={overviewHref}
+              aria-label={forWorld(t('dashboard.openCluster'))}
+              className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'w-full h-9 rounded-xl')}
+            >
+              {t('dashboard.openCluster')}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </>
+        )}
+      </footer>
+      </div>
+    </article>
   )
 }
 
-/** A world that is not running: one quiet line, so the lit campfires above keep the attention. */
-function SleepingWorldRow({
+function ShardPill({ label, status }: { label: string; status: ShardStatus }) {
+  const { t } = useTranslation()
+  const running = status.state === 'running'
+  const crashed = status.state === 'crashed'
+  const transitioning = status.state === 'starting' || status.state === 'stopping'
+
+  return (
+    <div
+      className={cn(
+        'flex items-center justify-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11.5px] font-semibold tabular-nums truncate',
+        running
+          ? 'border-[var(--shelf-mint-border)] bg-[var(--shelf-mint)] text-[var(--shelf-mint-ink)]'
+          : crashed
+            ? 'border-[var(--shelf-blush-border)] bg-[var(--shelf-blush)] text-[var(--shelf-blush-ink)]'
+            : transitioning
+              ? 'border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)] text-[var(--shelf-butter-ink)]'
+              : 'border-border bg-card/75 text-muted-foreground',
+      )}
+    >
+      <span className="truncate">{label}</span>
+      <span className="font-mono text-[11px] shrink-0">
+        {running
+          ? status.memory_mb > 0
+            ? `${Math.round(status.memory_mb)}MB`
+            : 'OK'
+          : crashed
+            ? t('common.crashed')
+            : transitioning
+              ? t(`common.${status.state}`)
+              : t('common.stopped')}
+      </span>
+    </div>
+  )
+}
+
+/* ---------------- Compact Dormant Archive Row ---------------- */
+
+function DormantWorldRow({
   cluster: c,
   busy,
   startBlockReason,
@@ -1251,37 +1422,45 @@ function SleepingWorldRow({
   const name = clusterName(c)
   const health = getClusterHealth(c.master_status, c.caves_enabled, c.caves_status)
   const canOperate = c.effective_role === 'admin' || c.effective_role === 'operator'
-  const overviewHref = `/clusters/${encodeURIComponent(c.cluster_id)}/overview`
+  const base = `/clusters/${encodeURIComponent(c.cluster_id)}`
   const forWorld = (action: string) => t('dashboard.ariaFor', { action, name })
   const note = !canOperate ? t('dashboard.needOperator') : startBlockReason
 
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
-      <DSTClockDial className="h-8 w-8 opacity-60" />
-      <div className="min-w-0 flex-1 basis-48">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <Link
-            to={overviewHref}
-            className="truncate text-[14px] font-semibold text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
-          >
-            {name}
-          </Link>
-          <ShardStateBadge state={health} />
-        </div>
-        <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5 first:pt-0 last:pb-0">
+      <DSTClockDial className="h-7 w-7 opacity-55" />
+      <div className="min-w-0 flex-1 basis-56 flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+        <Link
+          to={`${base}/overview`}
+          className="font-display text-[15px] font-bold text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm truncate"
+        >
+          {name}
+        </Link>
+        <ShardStateBadge state={health} />
+        <span className="text-xs text-muted-foreground truncate">
           {[
             t(`dashboard.modes.${c.game_mode}`, c.game_mode),
             c.caves_enabled ? t('dashboard.worldsForestCaves') : t('dashboard.worldsForestOnly'),
             t('dashboard.maxPlayers', { count: c.max_players }),
           ].join(' · ')}
-        </p>
+        </span>
       </div>
-      <div className="ml-auto flex flex-wrap items-center justify-end gap-x-2 gap-y-1.5">
-        {note && <span className="text-[13px] text-muted-foreground">{note}</span>}
+
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+        {note && <span className="text-xs text-muted-foreground">{note}</span>}
+        <Link
+          to={`${base}/config`}
+          aria-label={forWorld(t('dashboard.quickConfig'))}
+          className={cn(buttonVariants({ size: 'sm', variant: 'outline' }), 'h-8 rounded-xl')}
+        >
+          <Sliders className="h-3.5 w-3.5" />
+          {t('dashboard.quickConfig')}
+        </Link>
         {canOperate && !isClusterActive(c) && (
           <Button
             size="sm"
             variant="outline"
+            className="h-8 rounded-xl"
             disabled={busy || !!startBlockReason}
             onClick={onStart}
             aria-label={forWorld(t('dashboard.startWorld'))}
@@ -1290,367 +1469,154 @@ function SleepingWorldRow({
             {t('dashboard.startWorld')}
           </Button>
         )}
-        <Link
-          to={overviewHref}
-          aria-label={forWorld(t('dashboard.openCluster'))}
-          className={cn(buttonVariants({ size: 'sm', variant: 'outline' }), 'group')}
-        >
-          <span>{t('dashboard.openCluster')}</span>
-          <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 motion-safe:group-hover:translate-x-0.5" />
-        </Link>
       </div>
     </li>
   )
 }
 
-/** The campfire: lit once the world reports its day and season, waking until then. */
-function WorldClock({ cluster: c, running }: { cluster: ClusterSummary; running: boolean }) {
+/* ---------------- Real Recent Activity & Status Feed ---------------- */
+
+function RecentActivityList({
+  logs,
+  clusters,
+  crashedClusters,
+  steamStatus,
+  locale,
+}: {
+  logs: AuditLog[]
+  clusters: ClusterSummary[]
+  crashedClusters: ClusterSummary[]
+  steamStatus?: SteamStatus
+  locale: string
+}) {
   const { t } = useTranslation()
-  const info = c.world_info
-  const known = Boolean(info?.season && info.season !== 'unknown' && info.day > 0)
-  const SeasonIcon = SEASON_ICON[info?.season] ?? Flame
-  const phaseLabel = info?.phase && info.phase !== 'unknown' ? t(`dashboard.phases.${info.phase}`, '') : ''
-  const [dayPrefix, daySuffix] = t('dashboard.day', { day: '\u0000' }).split('\u0000')
-  const lit = running && known
+  const clusterTitleMap = new Map(clusters.map((c) => [c.cluster_id, clusterName(c)]))
+
+  const items: { id: string; time: string; badge: string; tone: 'blush' | 'mint' | 'butter' | 'lilac'; text: string }[] = []
+
+  // 1. Live crashes (real timestamps from backend)
+  for (const c of crashedClusters.slice(0, 2)) {
+    const at = lastCrashAt(c)
+    items.push({
+      id: `crash-${c.cluster_id}`,
+      time: formatShortTime(at) || '—',
+      badge: t('common.crashed'),
+      tone: 'blush',
+      text: `${clusterName(c)} · ${crashedShardNames(c, t).join(' / ')}${totalRestarts(c) > 0 ? ` (${totalRestarts(c)}x)` : ''}`,
+    })
+  }
+
+  // 2. Real audit log entries (localized action + human world name)
+  for (const log of logs.slice(0, Math.max(0, 4 - items.length))) {
+    const act = log.action || 'action'
+    const isDanger = /delete|stop|ban|kick|crash/i.test(act)
+    const isOk = /start|backup|create|save/i.test(act)
+    const label = t(`dashboard.auditActions.${act}`, { defaultValue: act.replace(/[._]/g, ' ') })
+    const rawTarget = log.target || log.detail
+    const resolvedTarget = rawTarget ? (clusterTitleMap.get(rawTarget) ?? rawTarget) : ''
+    const parts = [log.actor, resolvedTarget && resolvedTarget !== log.actor ? resolvedTarget : ''].filter(Boolean)
+    items.push({
+      id: `audit-${log.id}`,
+      time: formatShortTime(log.created_at) || formatWhen(log.created_at, locale),
+      badge: label,
+      tone: isDanger ? 'blush' : isOk ? 'mint' : 'lilac',
+      text: parts.join(' · '),
+    })
+  }
+
+  // 3. Real Steam version cue if still room
+  if (items.length < 3 && steamStatus?.installed && steamStatus.local_version) {
+    items.push({
+      id: 'steam-ver',
+      time: 'Steam',
+      badge: steamStatus.update_needed ? t('nav.steamUpdateBadge') : t('dashboard.serverVersion'),
+      tone: 'butter',
+      text: `#${steamStatus.local_version}${steamStatus.remote_version && steamStatus.update_needed ? ` → #${steamStatus.remote_version}` : ''}`,
+    })
+  }
+
+  if (items.length === 0) {
+    return <p className="text-[13px] text-muted-foreground py-3">{t('dashboard.recentEventsEmpty')}</p>
+  }
+
+  const badgeCls = (tone: 'blush' | 'mint' | 'butter' | 'lilac') =>
+    tone === 'blush'
+      ? 'bg-[var(--shelf-blush)] text-[var(--shelf-blush-ink)] border-[var(--shelf-blush-border)]'
+      : tone === 'mint'
+        ? 'bg-[var(--shelf-mint)] text-[var(--shelf-mint-ink)] border-[var(--shelf-mint-border)]'
+        : tone === 'butter'
+          ? 'bg-[var(--shelf-butter)] text-[var(--shelf-butter-ink)] border-[var(--shelf-butter-border)]'
+          : 'bg-[var(--shelf-lilac)] text-[var(--shelf-lilac-ink)] border-[var(--shelf-lilac-border)]'
 
   return (
-    <div className="flex items-center gap-3.5 min-w-0">
-      <div className="relative h-14 w-14 shrink-0">
-        {lit && (
-          <span
-            aria-hidden="true"
-            className="absolute -inset-3 rounded-full auth-campfire-breathe"
-            style={{
-              background: 'radial-gradient(circle, var(--ember-glow) 0%, transparent 70%)',
-            }}
-          />
-        )}
-        <DSTClockDial
-          phase={lit ? info.phase : undefined}
-          className={cn('relative h-14 w-14', !lit && 'opacity-60')}
-        />
-      </div>
-      <div className="min-w-0 tabular-nums">
-        {lit ? (
-          <>
-            <div className="flex items-baseline gap-1 leading-none whitespace-nowrap">
-              <span className="text-[13px] text-muted-foreground">{dayPrefix}</span>
-              <span className="font-display text-[30px] text-foreground">{info.day}</span>
-              <span className="text-[13px] text-muted-foreground">{daySuffix}</span>
-            </div>
-            <div className="mt-1.5 flex items-center gap-1.5 text-[13px] text-foreground">
-              <SeasonIcon
-                className="h-3.5 w-3.5 shrink-0"
-                style={{ color: `var(--season-${info.season})` }}
-                aria-hidden="true"
-              />
-              <span className="font-medium">{t(`dashboard.seasons.${info.season}`, info.season)}</span>
-              {phaseLabel && (
-                <>
-                  <span aria-hidden="true" className="opacity-45">
-                    ·
-                  </span>
-                  <span className="text-muted-foreground">{phaseLabel}</span>
-                </>
-              )}
-            </div>
-            {info.remaining_days_in_season > 0 && (
-              <div className="mt-0.5 text-[12px] text-muted-foreground">
-                {t('overview.seasonRemaining', { days: info.remaining_days_in_season })}
-              </div>
-            )}
-          </>
-        ) : (
-          <>
-            <div className="text-[14px] font-medium text-foreground">{t('dashboard.worldWaking')}</div>
-            <div className="mt-0.5 text-[13px] text-muted-foreground text-pretty">{t('dashboard.worldWakingHint')}</div>
-          </>
-        )}
-      </div>
-    </div>
+    <ul className="space-y-2.5">
+      {items.slice(0, 4).map((item) => (
+        <li key={item.id} className="flex items-center gap-2.5 text-xs min-w-0">
+          <span className="font-mono text-[11.5px] font-semibold text-muted-foreground tabular-nums w-11 shrink-0">
+            {item.time}
+          </span>
+          <span className={cn('rounded-full border px-2 py-0.5 text-[11px] font-semibold shrink-0', badgeCls(item.tone))}>
+            {item.badge}
+          </span>
+          <span className="truncate text-foreground/90 font-medium">{item.text}</span>
+        </li>
+      ))}
+    </ul>
   )
 }
 
-function PlayerList({
-  players,
-  max,
-  isEn,
-}: {
-  players: ClusterSummary['world_info']['online_players']
-  max: number
-  isEn: boolean
-}) {
+/* ---------------- Setup Notices & Empty Lobby ---------------- */
+
+interface SetupNotice {
+  key: string
+  title: string
+  desc: ReactNode
+  href?: string
+  action: string
+}
+
+function SetupNotices({ items }: { items: SetupNotice[] }) {
   const { t } = useTranslation()
-  const shown = players.slice(0, MAX_PLAYER_CHIPS)
-  const extra = players.length - shown.length
+  if (items.length === 0) return null
 
   return (
-    <div className="min-w-0">
-      <div className="flex items-baseline gap-1 leading-none whitespace-nowrap tabular-nums">
-        <span className="text-[13px] text-muted-foreground">{t('dashboard.onlineNow')}</span>
-        <span className="font-display text-[30px] text-foreground">{players.length}</span>
-        <span className="text-[13px] text-muted-foreground">/ {max}</span>
-      </div>
-      {players.length > 0 ? (
-        <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={t('dashboard.onlineNow')}>
-          {shown.map((p) => (
-            <li
-              key={p.ku_id || p.name}
-              className="inline-flex max-w-full items-center gap-1 rounded-md bg-[var(--surface-elevated)] py-1 pl-1 pr-2 text-[13px]"
-            >
-              <CharacterAvatar prefab={p.prefab} name={p.name} className="mr-0.5 h-6 w-6 text-[10px]" />
-              <span className="truncate text-foreground">{p.name}</span>
-              {p.prefab && formatCharacterName(p.prefab, isEn) !== p.name && (
-                <>
-                  <span aria-hidden="true" className="text-muted-foreground/60">
-                    ·
-                  </span>
-                  <span className="shrink-0 text-muted-foreground">{formatCharacterName(p.prefab, isEn)}</span>
-                </>
-              )}
-            </li>
-          ))}
-          {extra > 0 && (
-            <li className="inline-flex items-center rounded-md px-1.5 py-1 text-[13px] text-muted-foreground">
-              {t('dashboard.morePlayers', { count: extra })}
-            </li>
-          )}
-        </ul>
-      ) : (
-        <p className="mt-2 text-[13px] text-muted-foreground">
-          {t('dashboard.noOneOnline')}
+    <div className="rounded-[20px] border-[1.5px] border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)]/75 shadow-xs">
+      {items.length > 1 && (
+        <p className="flex items-center gap-2 px-4 pt-3.5 font-display text-[14px] font-bold text-[var(--shelf-butter-ink)]">
+          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {t('dashboard.setupRemaining', { count: items.length })}
         </p>
       )}
-    </div>
-  )
-}
-
-/** Everything a friend needs to get in, in the words they will type. */
-function JoinInfo({
-  cluster: c,
-  connectHost,
-  hostIsGuess,
-  isAdmin,
-}: {
-  cluster: ClusterSummary
-  connectHost: string
-  hostIsGuess: boolean
-  isAdmin: boolean
-}) {
-  const { t } = useTranslation()
-  const [revealed, setRevealed] = useState(false)
-  const connectCmd = c.master_port ? formatConnectCommand(connectHost, c.master_port, c.cluster_password) : ''
-
-  const copyConnect = async () => {
-    if (!connectCmd) return
-    const ok = await copyTextWithFallback(connectCmd)
-    if (ok) toast.success(t('dashboard.connectCopied'))
-    else toast.error(t('common.copyFailed'))
-  }
-
-  // Without a token the world never reaches the Klei lobby, so join details would be a false promise.
-  if (!c.has_token) {
-    return (
-      <div className="min-w-0 rounded-lg bg-[var(--surface-elevated)]/70 px-3.5 py-3">
-        <div className="text-[13px] font-medium text-foreground">{t('dashboard.howToJoin')}</div>
-        <p className="mt-1.5 text-[13px] text-muted-foreground text-pretty">{t('dashboard.joinBlockedByToken')}</p>
-        {isAdmin ? (
-          <Link
-            to="/settings"
-            className={cn(buttonVariants({ size: 'sm', variant: 'warning' }), 'mt-2.5 w-full')}
+      <ul className={cn(items.length > 1 && 'divide-y divide-[var(--shelf-butter-border)]/70')}>
+        {items.map((item) => (
+          <li
+            key={item.key}
+            className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
           >
-            {t('dashboard.goSettingsToken')}
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        ) : (
-          <p className="mt-1.5 text-[13px] text-muted-foreground">{t('dashboard.tokenAskOwnerShort')}</p>
-        )}
-      </div>
-    )
-  }
-
-  return (
-    <div className="min-w-0 rounded-lg bg-[var(--surface-elevated)]/70 px-3.5 py-3">
-      <div className="text-[13px] font-medium text-foreground">{t('dashboard.howToJoin')}</div>
-      <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 text-[13px]">
-        <dt className="text-muted-foreground">{t('dashboard.lobbyName')}</dt>
-        <dd className="flex min-w-0 items-center justify-end gap-0.5">
-          <span className="min-w-0 break-all text-right text-foreground">{clusterName(c)}</span>
-          <CopyButton value={clusterName(c)} label={t('dashboard.copyLobbyName')} />
-        </dd>
-        <dt className="text-muted-foreground">{t('dashboard.roomPassword')}</dt>
-        <dd className="flex min-w-0 items-center justify-end gap-0.5">
-          {c.cluster_password ? (
-            <>
-              <span className={cn('font-mono text-foreground', revealed ? 'truncate' : 'shrink-0')}>
-                {revealed ? c.cluster_password : '••••••'}
-              </span>
-              <button
-                type="button"
-                onClick={() => setRevealed((v) => !v)}
-                aria-label={revealed ? t('dashboard.hidePassword') : t('dashboard.showPassword')}
-                className="relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer before:absolute before:-inset-2 before:content-[''] sm:before:hidden"
-              >
-                {revealed ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-              </button>
-              <CopyButton value={c.cluster_password} label={t('dashboard.copyPassword')} />
-            </>
-          ) : (
-            <span className="py-1.5 text-muted-foreground">{t('dashboard.noPassword')}</span>
-          )}
-        </dd>
-      </dl>
-      {connectCmd && (
-        <div className="mt-2.5">
-          <Button
-            size="sm"
-            variant="outline"
-            className="w-full"
-            onClick={() => void copyConnect()}
-            aria-label={t('dashboard.ariaFor', { action: t('dashboard.copyDirectConnect'), name: clusterName(c) })}
-          >
-            <Copy className="h-3.5 w-3.5" />
-            {t('dashboard.copyDirectConnect')}
-          </Button>
-          <p className="mt-1.5 text-[12px] leading-snug text-muted-foreground text-pretty">
-            {t('dashboard.connectHowTo')}
-          </p>
-          {hostIsGuess && (
-            <p className="mt-1.5 flex items-start gap-1.5 text-[12px] leading-snug text-amber-800 dark:text-amber-300">
-              <AlertTriangle className="mt-px h-3 w-3 shrink-0" aria-hidden="true" />
-              <span>{t('dashboard.hostGuessWarning', { host: connectHost })}</span>
-            </p>
-          )}
-        </div>
-      )}
-    </div>
-  )
-}
-
-function ShardDetail({
-  label,
-  port,
-  status,
-}: {
-  label: string
-  port?: number
-  status: ShardStatus
-}) {
-  const { t } = useTranslation()
-  const active = status.state === 'running' || status.state === 'starting'
-
-  return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2.5 text-[12px] tabular-nums">
-      <span className="text-[13px] font-medium text-foreground">{label}</span>
-      <ShardStateBadge state={status.state} />
-      <span className="ml-auto inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
-        {port ? (
-          <span className="inline-flex items-center gap-1">
-            {t('dashboard.port')}
-            <code className="text-foreground/85">{port}</code>
-          </span>
-        ) : null}
-        {active && <span>CPU {Math.round(status.cpu_percent)}%</span>}
-        {active && (
-          <span>
-            {t('dashboard.memory')} {Math.round(status.memory_mb)} MB
-          </span>
-        )}
-        {status.restart_count > 0 && (
-          <span className="text-amber-700 dark:text-amber-400">
-            {t('dashboard.crashRestarts', { count: status.restart_count })}
-          </span>
-        )}
-      </span>
-    </div>
-  )
-}
-
-function HostStrip({
-  metrics,
-  steamStatus,
-  isAdmin,
-}: {
-  metrics?: HostMetrics
-  steamStatus?: SteamStatus
-  isAdmin: boolean
-}) {
-  const { t } = useTranslation()
-
-  return (
-    <section
-      aria-label={t('dashboard.hostStripLabel')}
-      className="flex flex-wrap items-center gap-x-6 gap-y-2.5 rounded-[10px] border border-border px-5 py-3 text-[13px] tabular-nums"
-    >
-      <span className="font-medium text-muted-foreground">{t('dashboard.hostStripLabel')}</span>
-      {metrics ? (
-        <>
-          <HostMetric label="CPU" percent={metrics.cpu_percent} value={`${Math.round(metrics.cpu_percent)}%`} />
-          <HostMetric
-            label={t('dashboard.memory')}
-            percent={metrics.memory_percent}
-            value={`${(metrics.memory_used_mb / 1024).toFixed(1)} / ${(metrics.memory_total_mb / 1024).toFixed(1)} GB`}
-          />
-          <HostMetric
-            label={t('dashboard.disk')}
-            percent={metrics.disk_percent}
-            value={`${metrics.disk_used_gb} / ${metrics.disk_total_gb} GB`}
-          />
-        </>
-      ) : (
-        <span className="text-muted-foreground">—</span>
-      )}
-      {steamStatus && (steamStatus.installed || !isAdmin) && (
-        <span className="inline-flex items-center gap-1.5 sm:ml-auto">
-          <span className="text-muted-foreground">{t('dashboard.serverVersion')}</span>
-          {steamStatus.installed ? (
-            <>
-              <code className="text-foreground">{steamStatus.local_version || '—'}</code>
-              {steamStatus.update_needed && isAdmin && (
-                <Link to="/steam" className="font-medium text-amber-800 hover:underline dark:text-amber-300">
-                  {t('dashboard.serverUpdateAvailable')}
-                </Link>
+            <div className="flex items-start gap-3 min-w-0">
+              {items.length === 1 ? (
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--shelf-butter-ink)]" aria-hidden="true" />
+              ) : (
+                <span className="mt-[7px] ml-[4px] mr-[2px] h-2 w-2 shrink-0 rounded-full bg-[var(--shelf-butter-ribbon)]" aria-hidden="true" />
               )}
-            </>
-          ) : (
-            <span className="text-amber-800 dark:text-amber-300">{t('steam.notInstalled')}</span>
-          )}
-        </span>
-      )}
-    </section>
-  )
-}
-
-function HostMetric({ label, value, percent }: { label: string; value: string; percent: number }) {
-  const { t } = useTranslation()
-  const level = percent >= 85 ? 'critical' : percent >= 70 ? 'elevated' : 'normal'
-
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5',
-        level === 'critical' && 'rounded-md bg-red-500/10 px-1.5 py-0.5 text-red-700 dark:text-red-400',
-        level === 'elevated' && 'rounded-md bg-amber-500/10 px-1.5 py-0.5 text-amber-800 dark:text-amber-300',
-      )}
-    >
-      {level !== 'normal' && <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />}
-      <span className={level === 'normal' ? 'text-muted-foreground' : undefined}>{label}</span>
-      <span className="relative h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-foreground/10" aria-hidden="true">
-        <span
-          className={cn(
-            'absolute inset-y-0 left-0 rounded-full',
-            level === 'critical' ? 'bg-red-500' : level === 'elevated' ? 'bg-amber-500' : 'bg-foreground/45',
-          )}
-          style={{ width: `${Math.min(100, Math.max(2, percent))}%` }}
-        />
-      </span>
-      <span className={cn('font-medium', level === 'normal' && 'text-foreground')}>{value}</span>
-      {level !== 'normal' && (
-        <span className="font-medium">
-          {level === 'critical' ? t('dashboard.usageCritical') : t('dashboard.usageElevated')}
-        </span>
-      )}
-    </span>
+              <div className="min-w-0 space-y-0.5">
+                <p className="text-[13.5px] font-bold text-foreground">{item.title}</p>
+                <p className="text-[12.5px] text-foreground/80 text-pretty leading-relaxed">{item.desc}</p>
+              </div>
+            </div>
+            {item.href && (
+              <Link
+                to={item.href}
+                className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'shrink-0 self-start sm:self-auto bg-card')}
+              >
+                {item.action}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -1667,59 +1633,61 @@ function EmptyLobby({
 }) {
   const { t } = useTranslation()
   const steps = [
-    { label: t('dashboard.quickStartStep1'), state: serverInstalled ? 'done' : 'current' },
-    { label: t('dashboard.quickStartStep2'), state: serverInstalled ? 'current' : 'todo' },
-    { label: t('dashboard.quickStartStep3'), state: 'todo' },
-  ] as const
+    { label: t('dashboard.quickStartStep1'), state: serverInstalled ? 'done' : 'current', tone: 'mint' as const },
+    { label: t('dashboard.quickStartStep2'), state: serverInstalled ? 'current' : 'todo', tone: 'lilac' as const },
+    { label: t('dashboard.quickStartStep3'), state: 'todo', tone: 'sky' as const },
+  ]
 
   return (
-    <div className="rounded-xl border border-dashed border-border bg-card py-11 px-6 flex flex-col items-center justify-center text-center gap-5">
-      <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-[var(--surface-elevated)] text-foreground">
-        <Server className="h-5 w-5" />
+    <div className="rounded-[24px] sticker-card bg-card py-11 px-6 flex flex-col items-center justify-center text-center gap-5">
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--shelf-lilac)] border border-[var(--shelf-lilac-border)] text-[var(--shelf-lilac-ink)]">
+        <Server className="h-6 w-6" />
       </div>
-      <div className="space-y-1 max-w-lg">
-        <h2 className="text-base font-semibold tracking-[-0.015em]">{t('dashboard.emptyTitle')}</h2>
+      <div className="space-y-1.5 max-w-lg">
+        <h2 className="font-display text-xl font-bold text-foreground">{t('dashboard.emptyTitle')}</h2>
         <p className="text-[13px] text-muted-foreground leading-relaxed text-pretty">{t('dashboard.emptyDesc')}</p>
       </div>
-      <ol className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full max-w-2xl text-left">
+      <ol className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-2xl text-left">
         {steps.map((step, i) => (
           <li
             key={step.label}
             className={cn(
-              'rounded-lg border px-3.5 py-3 text-[13px] space-y-1',
-              step.state === 'done' && 'border-emerald-600/30 bg-emerald-500/5',
-              step.state === 'current' && 'border-[var(--border-strong)] bg-[var(--surface-elevated)]',
-              step.state === 'todo' && 'border-border bg-background/50',
+              'rounded-2xl border-[1.5px] px-4 py-3.5 text-[13px] space-y-1',
+              step.state === 'done'
+                ? 'border-[var(--shelf-mint-border)] bg-[var(--shelf-mint)]'
+                : step.state === 'current'
+                  ? 'border-[var(--shelf-lilac-border)] bg-[var(--shelf-lilac)]'
+                  : 'border-border bg-[var(--surface-elevated)]/60',
             )}
           >
-            <div className="flex items-center justify-between gap-1 text-[12px] font-medium">
-              <span className="tabular-nums text-muted-foreground">{t('dashboard.stepN', { n: i + 1 })}</span>
+            <div className="flex items-center justify-between gap-1 text-[11.5px] font-semibold">
+              <span className="font-display tabular-nums text-muted-foreground">{t('dashboard.stepN', { n: i + 1 })}</span>
               {step.state === 'done' && (
-                <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
-                  <CheckCircle2 className="h-3 w-3" />
+                <span className="inline-flex items-center gap-1 text-[var(--shelf-mint-ink)]">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
                   {t('dashboard.stepInstalled')}
                 </span>
               )}
-              {step.state === 'current' && <span className="text-foreground">{t('dashboard.stepPending')}</span>}
+              {step.state === 'current' && <span className="text-[var(--shelf-lilac-ink)]">{t('dashboard.stepPending')}</span>}
             </div>
-            <div className="font-medium text-foreground">{step.label}</div>
+            <div className="font-semibold text-foreground">{step.label}</div>
           </li>
         ))}
       </ol>
       {isAdmin && (
-        <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
           {!serverInstalled && (
             <Link to="/steam" className={buttonVariants({ variant: 'default' })}>
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-4 w-4" />
               {t('dashboard.goSteamSetup')}
             </Link>
           )}
           <Button variant={serverInstalled ? 'default' : 'outline'} onClick={onCreate}>
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="h-4 w-4" />
             {t('dashboard.createCluster')}
           </Button>
           <Button variant="outline" onClick={onImport}>
-            <Upload className="h-3.5 w-3.5" />
+            <Upload className="h-4 w-4" />
             {t('importCluster.btn')}
           </Button>
         </div>

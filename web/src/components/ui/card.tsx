@@ -4,19 +4,24 @@ import { cn } from '@/lib/utils'
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Subtle hover elevation & border highlight for clickable / focal cards */
   interactive?: boolean
+  /** Crisp outer sticker keyline frame */
+  sticker?: boolean
 }
 
-export const Card = React.forwardRef<HTMLDivElement, CardProps>(({ className, interactive = false, ...props }, ref) => (
-  <div
-    ref={ref}
-    className={cn(
-      'rounded-[10px] surface-card text-card-foreground',
-      interactive && 'surface-interactive surface-lift',
-      className,
-    )}
-    {...props}
-  />
-))
+export const Card = React.forwardRef<HTMLDivElement, CardProps>(
+  ({ className, interactive = false, sticker = false, ...props }, ref) => (
+    <div
+      ref={ref}
+      className={cn(
+        'rounded-[18px] surface-card text-card-foreground',
+        sticker && 'sticker-card',
+        interactive && 'surface-interactive surface-lift',
+        className,
+      )}
+      {...props}
+    />
+  ),
+)
 Card.displayName = 'Card'
 
 export const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
@@ -32,7 +37,7 @@ export interface CardTitleProps extends React.HTMLAttributes<HTMLHeadingElement>
 
 export const CardTitle = React.forwardRef<HTMLHeadingElement, CardTitleProps>(
   ({ className, as: Comp = 'h2', ...props }, ref) => (
-    <Comp ref={ref} className={cn('text-[14px] font-semibold leading-snug tracking-[-0.01em]', className)} {...props} />
+    <Comp ref={ref} className={cn('font-display text-[15px] font-semibold leading-snug text-foreground', className)} {...props} />
   ),
 )
 CardTitle.displayName = 'CardTitle'

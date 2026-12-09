@@ -50,12 +50,12 @@ export function StickySaveBar({
       aria-live="polite"
       inert={!entered}
       className={cn(
-        'sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[var(--border-strong)] bg-popover px-4 py-2.5 shadow-[0_14px_34px_-10px_rgba(0,0,0,0.45)] [transition:translate_200ms_var(--ease-out),transform_200ms_var(--ease-out),opacity_180ms_var(--ease-out)] motion-reduce:[transition:opacity_180ms_ease]',
+        'sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-[18px] border-[1.5px] border-[var(--border-strong)] ring-2 ring-[var(--sticker-keyline)] bg-popover px-4 py-2.5 shadow-[0_18px_42px_-12px_rgba(42,47,90,0.34)] [transition:translate_200ms_var(--ease-out),transform_200ms_var(--ease-out),opacity_180ms_var(--ease-out)] motion-reduce:[transition:opacity_180ms_ease]',
         entered ? 'translate-y-0 opacity-100' : 'motion-safe:translate-y-3 opacity-0 pointer-events-none',
       )}
     >
-      <div className="flex items-center gap-2 text-xs font-medium text-foreground">
-        <span className="h-[7px] w-[7px] rounded-full bg-amber-500 shrink-0" aria-hidden="true" />
+      <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+        <span className="h-2 w-2 rounded-full bg-[var(--shelf-butter-ribbon)] shrink-0" aria-hidden="true" />
         <span>{t('common.unsavedChanges')}</span>
       </div>
       <div className="flex items-center gap-2">

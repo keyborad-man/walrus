@@ -86,7 +86,7 @@ function InlineStepper<T extends string | number>({
     <div
       role="group"
       aria-label={ariaLabel}
-      className="flex h-9 items-center justify-between rounded-lg border border-input bg-[var(--surface-input)] px-1"
+      className="flex h-9 items-center justify-between rounded-[12px] border-[1.5px] border-[var(--input)] bg-[var(--surface-input)] px-1"
     >
       <button
         type="button"
@@ -94,9 +94,9 @@ function InlineStepper<T extends string | number>({
         onClick={() => canPrev && onChange(options[idx - 1].value)}
         aria-label={`${ariaLabel} previous`}
         className={cn(
-          'flex h-7 w-8 items-center justify-center rounded-md transition-colors',
+          'flex h-7 w-8 items-center justify-center rounded-lg transition-colors',
           canPrev
-            ? 'text-foreground hover:bg-secondary cursor-pointer'
+            ? 'text-foreground hover:bg-[var(--surface-hover)] cursor-pointer'
             : 'text-muted-foreground/35 cursor-not-allowed',
         )}
       >
@@ -113,9 +113,9 @@ function InlineStepper<T extends string | number>({
         onClick={() => canNext && onChange(options[idx + 1].value)}
         aria-label={`${ariaLabel} next`}
         className={cn(
-          'flex h-7 w-8 items-center justify-center rounded-md transition-colors',
+          'flex h-7 w-8 items-center justify-center rounded-lg transition-colors',
           canNext
-            ? 'text-foreground hover:bg-secondary cursor-pointer'
+            ? 'text-foreground hover:bg-[var(--surface-hover)] cursor-pointer'
             : 'text-muted-foreground/35 cursor-not-allowed',
         )}
       >
@@ -338,103 +338,105 @@ export function CreateClusterPage() {
           <span className="text-xs text-muted-foreground font-mono">1 / 2</span>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-6 sm:p-8 space-y-7 shadow-xs">
-          <div className="text-center space-y-1.5">
-            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
-              {t('createWorld.choosePlaystyleTitle')}
-            </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground">
-              {t('createWorld.choosePlaystyleSubtitle')}
-            </p>
-          </div>
+        <div className="sticker-outer">
+          <div className="rounded-[18px] border-[1.5px] border-border bg-card p-6 sm:p-8 space-y-7">
+            <div className="text-center space-y-1.5">
+              <h1 className="font-display text-[22px] sm:text-[26px] font-bold tracking-[-0.015em] text-foreground">
+                {t('createWorld.choosePlaystyleTitle')}
+              </h1>
+              <p className="text-xs sm:text-sm text-muted-foreground">
+                {t('createWorld.choosePlaystyleSubtitle')}
+              </p>
+            </div>
 
-          {/* 5 Playstyle Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            {PLAYSTYLES.map((style) => {
-              const active = style.id === playstyleId
-              const title = isEn ? style.nameEn : style.nameZh
-              const tags = isEn ? style.tagsEn : style.tagsZh
-              return (
-                <button
-                  key={style.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => applyPlaystyle(style.id)}
-                  onDoubleClick={() => {
-                    applyPlaystyle(style.id)
-                    setStep('configure')
-                  }}
-                  className={cn(
-                    'group relative flex flex-col rounded-xl border p-3.5 text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    active
-                      ? 'border-ember bg-secondary/45 ring-2 ring-ember/20 shadow-sm -translate-y-0.5'
-                      : 'border-border bg-card hover:border-border-strong hover:bg-secondary/25',
-                  )}
-                >
-                  {/* Visual Crest Area */}
-                  <div
+            {/* 5 Playstyle Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+              {PLAYSTYLES.map((style) => {
+                const active = style.id === playstyleId
+                const title = isEn ? style.nameEn : style.nameZh
+                const tags = isEn ? style.tagsEn : style.tagsZh
+                return (
+                  <button
+                    key={style.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => applyPlaystyle(style.id)}
+                    onDoubleClick={() => {
+                      applyPlaystyle(style.id)
+                      setStep('configure')
+                    }}
                     className={cn(
-                      'relative flex h-28 w-full flex-col items-center justify-center rounded-lg border mb-3 overflow-hidden',
-                      style.accentClass,
+                      'group relative flex flex-col rounded-[18px] border-[1.5px] p-3.5 text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pressable',
+                      active
+                        ? 'border-[var(--ink-border)] bg-[var(--shelf-lilac)]/45 ring-2 ring-[var(--ring)]/25 shadow-[var(--card-shadow)] -translate-y-0.5'
+                        : 'border-border bg-card hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]/45',
                     )}
                   >
-                    <PlaystyleIcon
-                      id={style.id}
+                    {/* Visual Crest Area */}
+                    <div
                       className={cn(
-                        'h-9 w-9 transition-transform duration-200',
-                        active ? 'scale-110 text-foreground' : 'text-foreground/75 group-hover:scale-105',
+                        'relative flex h-28 w-full flex-col items-center justify-center rounded-2xl border-[1.5px] mb-3 overflow-hidden',
+                        style.accentClass,
                       )}
-                    />
+                    >
+                      <PlaystyleIcon
+                        id={style.id}
+                        className={cn(
+                          'h-9 w-9 transition-transform duration-200',
+                          active ? 'scale-110 text-foreground' : 'text-foreground/80 group-hover:scale-105',
+                        )}
+                      />
 
-                    {active && (
-                      <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-ember text-primary-foreground shadow-xs">
-                        <Check className="h-3 w-3" />
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Card Title */}
-                  <div className="text-center space-y-2 flex-1 flex flex-col justify-between">
-                    <div className="text-sm font-semibold text-foreground">{title}</div>
-                    <div className="flex flex-wrap items-center justify-center gap-1">
-                      {tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className={cn(
-                            'inline-block rounded-md border px-1.5 py-0.5 text-[10px] font-medium leading-tight',
-                            active ? style.badgeClass : 'border-border bg-secondary/60 text-muted-foreground',
-                          )}
-                        >
-                          {tag}
+                      {active && (
+                        <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xs">
+                          <Check className="h-3 w-3 stroke-[3]" />
                         </span>
-                      ))}
+                      )}
                     </div>
-                  </div>
-                </button>
-              )
-            })}
-          </div>
 
-          {/* Selected Playstyle Detail Description (mirrors DST bottom caption) */}
-          <div className="mx-auto max-w-2xl rounded-xl border border-border bg-secondary/35 px-5 py-4 text-center space-y-1.5">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-foreground">
-              <PlaystyleIcon id={selectedPlaystyle.id} className="h-3.5 w-3.5" />
-              <span>{isEn ? selectedPlaystyle.nameEn : selectedPlaystyle.nameZh}</span>
+                    {/* Card Title */}
+                    <div className="text-center space-y-2 flex-1 flex flex-col justify-between">
+                      <div className="font-display text-sm font-semibold text-foreground">{title}</div>
+                      <div className="flex flex-wrap items-center justify-center gap-1">
+                        {tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className={cn(
+                              'inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold leading-tight',
+                              active ? style.badgeClass : 'border-border bg-[var(--surface-elevated)] text-muted-foreground',
+                            )}
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </button>
+                )
+              })}
             </div>
-            <p className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
-              {isEn ? selectedPlaystyle.detailDescEn : selectedPlaystyle.detailDescZh}
-            </p>
-          </div>
 
-          {/* Step 1 Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border">
-            <Button type="button" variant="outline" onClick={() => navigate('/')}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="button" onClick={() => setStep('configure')}>
-              <span>{t('createWorld.nextConfigure')}</span>
-              <ArrowRight className="h-4 w-4" />
-            </Button>
+            {/* Selected Playstyle Detail Description (mirrors DST bottom caption) */}
+            <div className="mx-auto max-w-2xl rounded-2xl border-[1.5px] border-dashed border-[var(--border-strong)] bg-[var(--surface-elevated)]/55 px-5 py-4 text-center space-y-1.5">
+              <div className="inline-flex items-center gap-2 font-display text-xs font-semibold text-foreground">
+                <PlaystyleIcon id={selectedPlaystyle.id} className="h-3.5 w-3.5 text-primary" />
+                <span>{isEn ? selectedPlaystyle.nameEn : selectedPlaystyle.nameZh}</span>
+              </div>
+              <p className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
+                {isEn ? selectedPlaystyle.detailDescEn : selectedPlaystyle.detailDescZh}
+              </p>
+            </div>
+
+            {/* Step 1 Footer */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-dashed border-[var(--border-strong)]">
+              <Button type="button" variant="outline" onClick={() => navigate('/')}>
+                {t('common.cancel')}
+              </Button>
+              <Button type="button" onClick={() => setStep('configure')}>
+                <span>{t('createWorld.nextConfigure')}</span>
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
         </div>
       </div>
@@ -482,10 +484,10 @@ export function CreateClusterPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
-            <h1 className="text-lg font-semibold tracking-tight text-foreground">
+            <h1 className="font-display text-[22px] sm:text-[25px] font-bold tracking-[-0.015em] text-foreground">
               {t('createWorld.pageTitle')}
             </h1>
-            <Badge variant="muted" className="text-[11px] font-medium">
+            <Badge variant="default" className="text-[11px]">
               {styleLabel}
             </Badge>
           </div>
@@ -505,9 +507,9 @@ export function CreateClusterPage() {
       {createMut.error && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-red-600/35 bg-red-600/10 px-4 py-3 text-xs text-red-900 dark:border-red-500/35 dark:text-red-200"
+          className="flex items-start gap-2 rounded-2xl border-[1.5px] border-[var(--shelf-blush-border)] bg-[var(--shelf-blush)] px-4 py-3 text-xs text-[var(--shelf-blush-ink)]"
         >
-          <AlertTriangle className="h-4 w-4 text-red-700 dark:text-red-400 shrink-0 mt-0.5" />
+          <AlertTriangle className="h-4 w-4 text-[var(--shelf-blush-ribbon)] shrink-0 mt-0.5" />
           <span className="break-words">{createMut.error.message}</span>
         </div>
       )}
@@ -516,18 +518,18 @@ export function CreateClusterPage() {
       {activeTab === 'settings' && (
         <div id="create-world-panel-settings" role="tabpanel" className="mx-auto max-w-4xl space-y-4">
           {/* World Summary Banner */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] surface-card px-4 py-3.5">
             <div className="flex items-center gap-3 min-w-0">
               <div
                 className={cn(
-                  'flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border',
+                  'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-[1.5px]',
                   selectedPlaystyle.accentClass,
                 )}
               >
                 <PlaystyleIcon id={selectedPlaystyle.id} className="h-5 w-5 text-foreground" />
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-semibold text-foreground truncate">
+                <div className="font-display text-[15px] font-semibold text-foreground truncate">
                   {clusterName.trim() || t('createWorld.unnamedWorld')}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground mt-0.5">
@@ -543,11 +545,11 @@ export function CreateClusterPage() {
             </div>
 
             <div className="flex items-center gap-1.5">
-              <Badge variant="secondary" className="gap-1">
+              <Badge variant="success" className="gap-1">
                 <Trees className="h-3 w-3" />
                 {t('createWorld.tabForest')}
               </Badge>
-              <Badge variant={cavesEnabled ? 'secondary' : 'muted'} className="gap-1">
+              <Badge variant={cavesEnabled ? 'info' : 'muted'} className="gap-1">
                 <Mountain className="h-3 w-3" />
                 {cavesEnabled ? t('createWorld.tabCaves') : t('createWorld.cavesOffBadge')}
               </Badge>
@@ -555,11 +557,11 @@ export function CreateClusterPage() {
           </div>
 
           {/* Primary Settings Table (DST row-by-row style) */}
-          <div className="rounded-xl border border-border bg-card divide-y divide-border/70">
+          <div className="rounded-[18px] surface-card divide-y divide-border">
             {/* Server Name */}
             <div className="grid grid-cols-1 sm:grid-cols-[180px_minmax(0,1fr)] items-center gap-2 sm:gap-4 px-4 sm:px-5 py-3.5">
-              <Label htmlFor="cw-name" className="text-xs font-medium text-muted-foreground sm:text-right">
-                {t('createCluster.clusterName')} <span className="text-red-500">*</span>
+              <Label htmlFor="cw-name" className="text-xs font-semibold text-muted-foreground sm:text-right">
+                {t('createCluster.clusterName')} <span className="text-[var(--destructive)]">*</span>
               </Label>
               <Input
                 ref={clusterNameRef}
@@ -573,8 +575,8 @@ export function CreateClusterPage() {
 
             {/* Cluster Directory ID */}
             <div className="grid grid-cols-1 sm:grid-cols-[180px_minmax(0,1fr)] items-start sm:items-center gap-2 sm:gap-4 px-4 sm:px-5 py-3.5">
-              <Label htmlFor="cw-cid" className="text-xs font-medium text-muted-foreground sm:text-right">
-                {t('createCluster.clusterId')} <span className="text-red-500">*</span>
+              <Label htmlFor="cw-cid" className="text-xs font-semibold text-muted-foreground sm:text-right">
+                {t('createCluster.clusterId')} <span className="text-[var(--destructive)]">*</span>
               </Label>
               <div className="space-y-1">
                 <Input
@@ -582,7 +584,10 @@ export function CreateClusterPage() {
                   id="cw-cid"
                   required
                   aria-invalid={clusterIdInvalid}
-                  className={cn('font-mono', clusterIdInvalid && 'border-red-600 focus-visible:ring-red-600')}
+                  className={cn(
+                    'font-mono',
+                    clusterIdInvalid && 'border-[var(--destructive)] focus-visible:ring-[var(--destructive)]',
+                  )}
                   placeholder="friends_s1"
                   value={clusterId}
                   onChange={(e) => {
@@ -591,7 +596,7 @@ export function CreateClusterPage() {
                   }}
                 />
                 {clusterIdInvalid ? (
-                  <p role="alert" className="text-[11px] font-medium text-red-600 dark:text-red-400">
+                  <p role="alert" className="text-[11px] font-medium text-[var(--destructive)]">
                     {t('createCluster.clusterIdInvalid')}
                   </p>
                 ) : (
@@ -629,10 +634,10 @@ export function CreateClusterPage() {
                       aria-checked={selected}
                       onClick={() => setIntention(item)}
                       className={cn(
-                        'flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors cursor-pointer',
+                        'flex items-center justify-center gap-2 rounded-xl border-[1.5px] px-3 py-2 text-xs font-semibold transition-colors cursor-pointer pressable',
                         selected
-                          ? 'border-foreground/45 bg-secondary text-foreground'
-                          : 'border-border bg-card text-muted-foreground hover:text-foreground hover:bg-secondary/40',
+                          ? 'border-[var(--shelf-lilac-border)] bg-[var(--shelf-lilac)] text-[var(--shelf-lilac-ink)]'
+                          : 'border-border bg-card text-muted-foreground hover:text-foreground hover:bg-[var(--surface-hover)]/50',
                       )}
                     >
                       <span
@@ -698,16 +703,16 @@ export function CreateClusterPage() {
               <Label htmlFor="cw-players" className="text-xs font-medium text-muted-foreground sm:text-right">
                 {t('createWorld.playersField')}
               </Label>
-              <div className="flex h-9 items-center justify-between rounded-lg border border-input bg-[var(--surface-input)] px-1">
+              <div className="flex h-9 items-center justify-between rounded-[12px] border-[1.5px] border-[var(--input)] bg-[var(--surface-input)] px-1">
                 <button
                   type="button"
                   disabled={maxPlayers <= 1}
                   onClick={() => setMaxPlayers((n) => Math.max(1, n - 1))}
                   aria-label="Decrease players"
                   className={cn(
-                    'flex h-7 w-8 items-center justify-center rounded-md transition-colors',
+                    'flex h-7 w-8 items-center justify-center rounded-lg transition-colors',
                     maxPlayers > 1
-                      ? 'text-foreground hover:bg-secondary cursor-pointer'
+                      ? 'text-foreground hover:bg-[var(--surface-hover)] cursor-pointer'
                       : 'text-muted-foreground/35 cursor-not-allowed',
                   )}
                 >
@@ -723,7 +728,7 @@ export function CreateClusterPage() {
                     const parsed = Number(e.target.value)
                     if (!Number.isNaN(parsed)) setMaxPlayers(Math.min(64, Math.max(1, parsed)))
                   }}
-                  className="w-20 bg-transparent text-center text-sm font-medium tabular-nums text-foreground focus:outline-none"
+                  className="w-20 bg-transparent text-center font-mono text-sm font-semibold tabular-nums text-foreground focus:outline-none"
                 />
                 <button
                   type="button"
@@ -731,9 +736,9 @@ export function CreateClusterPage() {
                   onClick={() => setMaxPlayers((n) => Math.min(64, n + 1))}
                   aria-label="Increase players"
                   className={cn(
-                    'flex h-7 w-8 items-center justify-center rounded-md transition-colors',
+                    'flex h-7 w-8 items-center justify-center rounded-lg transition-colors',
                     maxPlayers < 64
-                      ? 'text-foreground hover:bg-secondary cursor-pointer'
+                      ? 'text-foreground hover:bg-[var(--surface-hover)] cursor-pointer'
                       : 'text-muted-foreground/35 cursor-not-allowed',
                   )}
                 >
@@ -775,9 +780,9 @@ export function CreateClusterPage() {
           </div>
 
           {/* Dedicated Server Ops & Ports Section */}
-          <div className="rounded-xl border border-border bg-card p-4 sm:p-5 space-y-4">
+          <div className="rounded-[18px] surface-card p-4 sm:p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-xs font-semibold tracking-wide text-foreground">
+              <h2 className="font-display text-[14px] font-semibold text-foreground">
                 {t('createWorld.dedicatedOpsTitle')}
               </h2>
               <span className="text-[11px] text-muted-foreground">{t('createWorld.dedicatedOpsHint')}</span>
@@ -786,7 +791,7 @@ export function CreateClusterPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label
                 htmlFor="cw-pause"
-                className="flex items-center justify-between gap-3 rounded-lg border border-border bg-secondary/30 px-3.5 py-2.5 cursor-pointer"
+                className="flex items-center justify-between gap-3 rounded-2xl border-[1.5px] border-border bg-[var(--surface-elevated)]/45 px-3.5 py-2.5 cursor-pointer"
               >
                 <span className="text-xs font-medium text-foreground">{t('createCluster.pauseWhenEmpty')}</span>
                 <Switch
@@ -799,7 +804,7 @@ export function CreateClusterPage() {
 
               <label
                 htmlFor="cw-autorestart"
-                className="flex items-center justify-between gap-3 rounded-lg border border-border bg-secondary/30 px-3.5 py-2.5 cursor-pointer"
+                className="flex items-center justify-between gap-3 rounded-2xl border-[1.5px] border-border bg-[var(--surface-elevated)]/45 px-3.5 py-2.5 cursor-pointer"
               >
                 <span className="text-xs font-medium text-foreground">{t('createCluster.autoRestart')}</span>
                 <Switch
@@ -822,12 +827,12 @@ export function CreateClusterPage() {
             </div>
 
             {portsData?.ports && (
-              <div className="rounded-lg border border-border bg-secondary/40 px-3.5 py-2.5 text-xs space-y-1">
-                <div className="flex items-center gap-1.5 font-medium text-foreground">
-                  <Network className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+              <div className="rounded-2xl border-[1.5px] border-[var(--shelf-sky-border)] bg-[var(--shelf-sky)]/65 px-4 py-3 text-xs space-y-1 text-[var(--shelf-sky-ink)]">
+                <div className="flex items-center gap-1.5 font-semibold">
+                  <Network className="h-3.5 w-3.5 text-[var(--shelf-sky-ribbon)] shrink-0" />
                   <span>{t('createCluster.allocatedPorts')}</span>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs text-muted-foreground tabular-nums">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs text-[var(--shelf-sky-ink)]/85 tabular-nums">
                   <span className="inline-flex items-center gap-0.5">
                     Master :{portsData.ports.master_server_port}
                     <CopyButton value={String(portsData.ports.master_server_port)} />
@@ -880,12 +885,12 @@ export function CreateClusterPage() {
       {activeTab === 'caves' && (
         <div id="create-world-panel-caves" role="tabpanel">
           {!cavesEnabled ? (
-            <div className="mx-auto max-w-xl rounded-2xl border border-dashed border-border-strong bg-card p-8 sm:p-10 text-center space-y-4">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary text-foreground">
+            <div className="mx-auto max-w-xl rounded-[24px] border-[1.5px] border-dashed border-[var(--border-strong)] bg-card p-8 sm:p-10 text-center space-y-4">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border-[1.5px] border-[var(--shelf-sky-border)] bg-[var(--shelf-sky)] text-[var(--shelf-sky-ribbon)]">
                 <Mountain className="h-7 w-7" />
               </div>
               <div className="space-y-1.5">
-                <h2 className="text-base font-semibold text-foreground">{t('createWorld.cavesEmptyTitle')}</h2>
+                <h2 className="font-display text-base font-bold text-foreground">{t('createWorld.cavesEmptyTitle')}</h2>
                 <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                   {t('createWorld.cavesEmptyDesc')}
                 </p>
@@ -928,14 +933,14 @@ export function CreateClusterPage() {
       )}
 
       {/* Sticky Bottom Action Bar (mirrors DST bottom-left Back & bottom-right Generate World) */}
-      <div className="sticky bottom-4 z-20 flex items-center justify-between gap-3 rounded-xl border border-[var(--border-strong)] bg-popover/95 backdrop-blur-md px-4 py-3 shadow-[0_14px_34px_-10px_rgba(0,0,0,0.28)] dark:shadow-[0_14px_34px_-10px_rgba(0,0,0,0.55)]">
+      <div className="sticky bottom-4 z-20 flex items-center justify-between gap-3 rounded-[18px] border-[1.5px] border-[var(--border-strong)] ring-2 ring-[var(--sticker-keyline)] bg-popover px-4 py-3 shadow-[0_18px_42px_-12px_rgba(42,47,90,0.34)]">
         <Button type="button" variant="outline" onClick={() => setStep('playstyle')}>
           <ArrowLeft className="h-4 w-4" />
           {t('createWorld.backBtn')}
         </Button>
 
         <div className="hidden md:flex items-center gap-2 text-xs text-muted-foreground truncate">
-          <span className="font-medium text-foreground">{styleLabel}</span>
+          <span className="font-semibold text-foreground">{styleLabel}</span>
           <span>·</span>
           <span>
             {cavesEnabled ? t('createWorld.summaryDualShard') : t('createWorld.summaryForestOnly')}
@@ -945,8 +950,8 @@ export function CreateClusterPage() {
           {totalCustomCount > 0 && (
             <>
               <span>·</span>
-              <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-medium tabular-nums">
-                <Sparkles className="h-3 w-3" />
+              <span className="inline-flex items-center gap-1 text-[var(--shelf-butter-ink)] font-semibold tabular-nums">
+                <Sparkles className="h-3 w-3 text-[var(--shelf-butter-ribbon)]" />
                 {t('createWorld.summaryCustomCount', { count: totalCustomCount })}
               </span>
             </>

@@ -21,10 +21,10 @@ export function Checkbox({ checked, onCheckedChange, id, disabled, ariaLabel, cl
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        'inline-flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border pressable focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
+        'inline-flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-[6px] border-[1.5px] pressable focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
         checked
           ? 'border-primary bg-primary text-primary-foreground'
-          : 'border-input bg-background hover:border-primary/60',
+          : 'border-[var(--input)] bg-[var(--surface-input)] hover:border-primary/70',
         className,
       )}
     >

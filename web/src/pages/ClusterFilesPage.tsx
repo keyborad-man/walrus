@@ -166,7 +166,6 @@ export function ClusterFilesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow={t('nav.groupCare')}
         title={t('files.title')}
         subtitle={t('files.subtitle')}
         actions={
@@ -180,10 +179,10 @@ export function ClusterFilesPage() {
       {dirIsError && <QueryErrorCard error={dirError} onRetry={() => void refetch()} compact />}
 
       {savedNeedRestart && isClusterRunning && canOperate && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-3.5 py-2.5 text-[13px]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[1.5px] border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)] px-4 py-3 text-[13px] text-[var(--shelf-butter-ink)]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="h-[7px] w-[7px] rounded-full bg-amber-500 shrink-0" aria-hidden="true" />
-            <span className="text-foreground/90">{t('files.savedRestartPrompt')}</span>
+            <span className="h-2 w-2 rounded-full bg-[var(--shelf-butter-ribbon)] shrink-0" aria-hidden="true" />
+            <span className="font-medium">{t('files.savedRestartPrompt')}</span>
           </div>
           <Button
             size="sm"
@@ -203,7 +202,7 @@ export function ClusterFilesPage() {
       {/* Breadcrumbs */}
       <nav
         aria-label={t('files.title')}
-        className="flex items-center gap-1 text-xs flex-wrap rounded-lg border border-border bg-card px-2.5 py-1.5"
+        className="flex items-center gap-1 text-xs flex-wrap rounded-2xl border-[1.5px] border-border bg-card px-3 py-1.5 shadow-[var(--card-shadow)]"
       >
         <button
           type="button"
@@ -285,8 +284,10 @@ export function ClusterFilesPage() {
                     <div
                       key={entry.rel_path}
                       className={cn(
-                        'py-2 px-2 flex items-center justify-between gap-2 rounded-md transition-colors',
-                        isSel ? 'bg-[var(--surface-hover)]' : 'hover:bg-[var(--surface-hover)]/50',
+                        'py-2 px-2.5 flex items-center justify-between gap-2 rounded-xl transition-colors',
+                        isSel
+                          ? 'bg-[var(--shelf-lilac)] text-[var(--shelf-lilac-ink)]'
+                          : 'hover:bg-[var(--surface-hover)]/55',
                       )}
                     >
                       <button
@@ -302,9 +303,9 @@ export function ClusterFilesPage() {
                         className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer py-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         {entry.is_dir ? (
-                          <Folder className="h-4 w-4 shrink-0 text-muted-foreground" />
+                          <Folder className="h-4 w-4 shrink-0 text-[var(--shelf-butter-ribbon)]" />
                         ) : entry.editable ? (
-                          <FileCode className="h-4 w-4 shrink-0 text-foreground/75" />
+                          <FileCode className="h-4 w-4 shrink-0 text-[var(--shelf-sky-ribbon)]" />
                         ) : (
                           <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
                         )}
@@ -342,7 +343,7 @@ export function ClusterFilesPage() {
                               variant="ghost"
                               aria-label={`${t('common.delete')} ${entry.name}`}
                               title={t('common.delete')}
-                              className="h-11 w-11 sm:h-8 sm:w-8 text-red-700 hover:bg-red-600/12 dark:text-red-400 dark:hover:bg-red-500/12"
+                              className="h-11 w-11 sm:h-8 sm:w-8 text-[var(--shelf-blush-ribbon)] hover:bg-[var(--shelf-blush)] hover:text-[var(--shelf-blush-ink)]"
                               onClick={() => setDeleteTarget(entry)}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -408,7 +409,7 @@ export function ClusterFilesPage() {
           </CardHeader>
           <CardContent className="flex-1 flex flex-col">
             {!selectedFile ? (
-              <div className="flex-1 min-h-[360px] flex items-center justify-center text-xs text-muted-foreground rounded-lg bg-secondary/25 p-6 text-center text-balance">
+              <div className="flex-1 min-h-[360px] flex items-center justify-center text-xs text-muted-foreground rounded-2xl border-[1.5px] border-dashed border-[var(--border-strong)] bg-[var(--surface-elevated)]/45 p-6 text-center text-balance">
                 {t('files.selectFileHint')}
               </div>
             ) : loadingFile ? (
@@ -416,7 +417,7 @@ export function ClusterFilesPage() {
                 {t('common.loading')}
               </div>
             ) : fileData?.is_binary ? (
-              <div className="flex-1 min-h-[360px] flex flex-col items-center justify-center gap-3 text-xs text-muted-foreground rounded-lg bg-secondary/25 p-6 text-center">
+              <div className="flex-1 min-h-[360px] flex flex-col items-center justify-center gap-3 text-xs text-muted-foreground rounded-2xl border-[1.5px] border-dashed border-[var(--border-strong)] bg-[var(--surface-elevated)]/45 p-6 text-center">
                 <p>{t('files.binaryNotice')}</p>
                 <a
                   href={api.fileDownloadUrl(id, selectedFile)}
@@ -430,7 +431,7 @@ export function ClusterFilesPage() {
             ) : (
               <div className="space-y-2 flex-1 flex flex-col">
                 {fileData?.truncated && (
-                  <div className="rounded-lg border border-amber-600/35 bg-amber-500/12 px-3 py-1.5 text-xs text-amber-900 dark:border-amber-500/30 dark:text-amber-300">
+                  <div className="rounded-xl border-[1.5px] border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)] px-3.5 py-2 text-xs font-medium text-[var(--shelf-butter-ink)]">
                     {t('files.truncatedNotice')}
                   </div>
                 )}
@@ -443,7 +444,7 @@ export function ClusterFilesPage() {
                     setDirty(true)
                   }}
                   spellCheck={false}
-                  className="w-full flex-1 min-h-[440px] rounded-xl border border-[var(--surface-terminal-border)] bg-[var(--surface-terminal)] p-4 font-mono text-xs leading-relaxed text-slate-200 focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="w-full flex-1 min-h-[440px] rounded-2xl border-[1.5px] border-[var(--surface-terminal-border)] bg-[var(--surface-terminal)] p-4 font-mono text-xs leading-relaxed text-[#ececf6] focus:outline-none focus:ring-2 focus:ring-ring"
                 />
               </div>
             )}

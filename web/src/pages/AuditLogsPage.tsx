@@ -28,7 +28,6 @@ export function AuditLogsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow={t('nav.system')}
         title={t('audit.title')}
         subtitle={t('audit.subtitle')}
         actions={
@@ -94,18 +93,18 @@ export function AuditLogsPage() {
               <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                      <th className="pb-3 pr-4 font-medium">{t('audit.time')}</th>
-                      <th className="pb-3 pr-4 font-medium">{t('audit.actor')}</th>
-                      <th className="pb-3 pr-4 font-medium">{t('audit.action')}</th>
-                      <th className="pb-3 pr-4 font-medium">{t('audit.target')}</th>
-                      <th className="pb-3 pr-4 font-medium">{t('audit.detail')}</th>
-                      <th className="pb-3 font-medium">{t('audit.ip')}</th>
+                    <tr className="border-b border-dashed border-[var(--border-strong)] text-left text-xs text-muted-foreground">
+                      <th className="pb-3 pr-4 font-semibold">{t('audit.time')}</th>
+                      <th className="pb-3 pr-4 font-semibold">{t('audit.actor')}</th>
+                      <th className="pb-3 pr-4 font-semibold">{t('audit.action')}</th>
+                      <th className="pb-3 pr-4 font-semibold">{t('audit.target')}</th>
+                      <th className="pb-3 pr-4 font-semibold">{t('audit.detail')}</th>
+                      <th className="pb-3 font-semibold">{t('audit.ip')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {logs.map((log) => (
-                      <tr key={log.id} className="hover:bg-secondary/30">
+                      <tr key={log.id} className="hover:bg-[var(--surface-hover)]/45 transition-colors">
                         <td className="py-2.5 pr-4 text-xs text-muted-foreground whitespace-nowrap tabular-nums">
                           {formatDateTime(log.created_at)}
                         </td>

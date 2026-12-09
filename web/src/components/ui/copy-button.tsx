@@ -72,7 +72,7 @@ export function CopyButton({ value, label, className }: CopyButtonProps) {
       aria-label={label ?? `${t('common.copy')} ${value}`}
       title={label ?? t('common.copy')}
       className={cn(
-        'relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer pressable before:content-[""] before:absolute before:-inset-2 sm:before:hidden',
+        'relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-[var(--surface-hover)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer pressable before:content-[""] before:absolute before:-inset-2 sm:before:hidden',
         className,
       )}
     >
@@ -85,7 +85,7 @@ export function CopyButton({ value, label, className }: CopyButtonProps) {
         />
         <Check
           className={cn(
-            'absolute inset-0 h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400 [transition:opacity_160ms_var(--ease-out),scale_160ms_var(--ease-out),filter_160ms_var(--ease-out)] motion-reduce:[transition:opacity_160ms_ease]',
+            'absolute inset-0 h-3.5 w-3.5 text-[var(--shelf-mint-ribbon)] [transition:opacity_160ms_var(--ease-out),scale_160ms_var(--ease-out),filter_160ms_var(--ease-out)] motion-reduce:[transition:opacity_160ms_ease]',
             copied ? 'opacity-100 scale-100 blur-none' : 'opacity-0 motion-safe:scale-90 motion-safe:blur-[2px]',
           )}
         />

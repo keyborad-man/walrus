@@ -129,7 +129,6 @@ export function WebhooksPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow={t('nav.system')}
         title={t('webhooks.title')}
         subtitle={t('webhooks.subtitle')}
         actions={
@@ -166,7 +165,11 @@ export function WebhooksPage() {
           </div>
         ) : (
           webhooks.map((w) => (
-            <Card key={w.id} interactive={w.enabled} className={!w.enabled ? 'border-dashed bg-muted/40' : undefined}>
+            <Card
+              key={w.id}
+              interactive={w.enabled}
+              className={!w.enabled ? 'border-dashed bg-[var(--shelf-dormant)]/55' : undefined}
+            >
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -192,7 +195,7 @@ export function WebhooksPage() {
                     </Badge>
                   ))}
                 </div>
-                <div className="flex items-center justify-between pt-2 border-t border-border">
+                <div className="flex items-center justify-between pt-2.5 border-t border-dashed border-[var(--border-strong)]">
                   <Button
                     size="sm"
                     variant="secondary"
@@ -217,7 +220,7 @@ export function WebhooksPage() {
                       variant="ghost"
                       aria-label={`${t('common.delete')} ${w.name}`}
                       title={t('common.delete')}
-                      className="text-red-700 hover:bg-red-600/12 dark:text-red-400 dark:hover:bg-red-500/12"
+                      className="text-[var(--shelf-blush-ribbon)] hover:bg-[var(--shelf-blush)] hover:text-[var(--shelf-blush-ink)]"
                       onClick={() => setDeleteTarget(w)}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -263,16 +266,16 @@ export function WebhooksPage() {
               <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="border-b border-border text-left text-muted-foreground">
-                      <th className="pb-2.5 pr-4 font-medium">{t('audit.time')}</th>
-                      <th className="pb-2.5 pr-4 font-medium">{t('webhooks.eventCol')}</th>
-                      <th className="pb-2.5 pr-4 font-medium">{t('common.status')}</th>
-                      <th className="pb-2.5 font-medium">{t('audit.detail')}</th>
+                    <tr className="border-b border-dashed border-[var(--border-strong)] text-left text-muted-foreground">
+                      <th className="pb-2.5 pr-4 font-semibold">{t('audit.time')}</th>
+                      <th className="pb-2.5 pr-4 font-semibold">{t('webhooks.eventCol')}</th>
+                      <th className="pb-2.5 pr-4 font-semibold">{t('common.status')}</th>
+                      <th className="pb-2.5 font-semibold">{t('audit.detail')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {deliveries.map((d) => (
-                      <tr key={d.id}>
+                      <tr key={d.id} className="hover:bg-[var(--surface-hover)]/45 transition-colors">
                         <td className="py-2.5 pr-4 text-muted-foreground whitespace-nowrap tabular-nums">
                           {formatDateTime(d.created_at)}
                         </td>
@@ -317,9 +320,9 @@ export function WebhooksPage() {
           {saveMut.error && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-lg border border-red-600/35 bg-red-600/10 px-3.5 py-2.5 text-xs text-red-900 dark:border-red-500/35 dark:text-red-200"
+              className="flex items-start gap-2 rounded-2xl border-[1.5px] border-[var(--shelf-blush-border)] bg-[var(--shelf-blush)] px-3.5 py-2.5 text-xs text-[var(--shelf-blush-ink)]"
             >
-              <AlertTriangle className="h-4 w-4 text-red-700 dark:text-red-400 shrink-0 mt-0.5" />
+              <AlertTriangle className="h-4 w-4 text-[var(--shelf-blush-ribbon)] shrink-0 mt-0.5" />
               <span className="break-words">{saveMut.error.message}</span>
             </div>
           )}
@@ -395,7 +398,7 @@ export function WebhooksPage() {
                 </Button>
               </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-lg bg-secondary/30 p-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-2xl border-[1.5px] border-dashed border-[var(--border-strong)] bg-[var(--surface-elevated)]/45 p-3.5">
               {allEvents.map((ev) => (
                 <label key={ev} title={ev} className="flex items-center gap-2 text-xs cursor-pointer">
                   <Checkbox
@@ -411,7 +414,7 @@ export function WebhooksPage() {
 
           <label
             htmlFor="wh-enabled"
-            className="flex items-center justify-between rounded-lg border border-border p-3 cursor-pointer"
+            className="flex items-center justify-between rounded-2xl border-[1.5px] border-border bg-[var(--surface-elevated)]/45 p-3 cursor-pointer"
           >
             <span className="text-sm">{t('common.enabled')}</span>
             <Switch id="wh-enabled" checked={enabled} onCheckedChange={setEnabled} ariaLabel={t('common.enabled')} />

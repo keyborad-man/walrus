@@ -12,9 +12,9 @@ const ThemeContext = createContext<ThemeContextValue | null>(null)
 
 function readInitialTheme(): ThemeMode {
   try {
-    return localStorage.getItem('walrus-theme') === 'light' ? 'light' : 'dark'
+    return localStorage.getItem('walrus-theme') === 'dark' ? 'dark' : 'light'
   } catch {
-    return 'dark'
+    return 'light'
   }
 }
 
@@ -30,7 +30,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
     const meta = document.querySelector('meta[name="theme-color"]')
     if (meta) {
-      meta.setAttribute('content', theme === 'dark' ? '#111b1e' : '#eef1ec')
+      meta.setAttribute('content', theme === 'dark' ? '#16182B' : '#FFF7EA')
     }
     try {
       localStorage.setItem('walrus-theme', theme)

@@ -338,7 +338,7 @@ export function ClusterConsolePage() {
     <div className="space-y-5">
       {/* Safe & Reversible World Ops */}
       <div className="space-y-2">
-        <div className="eyebrow">{t('gm.worldOps')}</div>
+        <div className="font-display text-xs font-semibold text-foreground">{t('gm.worldOps')}</div>
         <div className="grid grid-cols-2 gap-1.5">
           <Button
             size="sm"
@@ -346,7 +346,7 @@ export function ClusterConsolePage() {
             className="justify-start"
             onClick={() => dispatchCommand('c_save()', t('gm.saveNow'))}
           >
-            <Save className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
+            <Save className="h-3.5 w-3.5 text-[var(--shelf-mint-ribbon)] shrink-0" />
             <span className="truncate">{t('gm.saveNow')}</span>
           </Button>
           <Button
@@ -355,7 +355,7 @@ export function ClusterConsolePage() {
             className="justify-start"
             onClick={() => setPendingConfirm({ kind: 'skipDay' })}
           >
-            <Sun className="h-3.5 w-3.5 text-sky-700 dark:text-sky-400 shrink-0" />
+            <Sun className="h-3.5 w-3.5 text-[var(--shelf-sky-ribbon)] shrink-0" />
             <span className="truncate">{t('gm.skipDay')}</span>
           </Button>
           <Button
@@ -394,7 +394,7 @@ export function ClusterConsolePage() {
 
       {/* Players & Entities */}
       <div className="space-y-2">
-        <div className="eyebrow">{t('gm.playerOps')}</div>
+        <div className="font-display text-xs font-semibold text-foreground">{t('gm.playerOps')}</div>
         <div className="grid grid-cols-1 gap-1.5">
           <Button
             size="sm"
@@ -427,12 +427,12 @@ export function ClusterConsolePage() {
       </div>
 
       {/* Season & Weather (Collapsible) */}
-      <div className="pt-2.5 border-t border-border/80">
+      <div className="pt-2.5 border-t border-dashed border-[var(--border-strong)]">
         <button
           type="button"
           aria-expanded={seasonOpen}
           onClick={() => setSeasonOpen((v) => !v)}
-          className="flex w-full items-center justify-between eyebrow hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded cursor-pointer py-1"
+          className="flex w-full items-center justify-between font-display text-xs font-semibold text-foreground hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg cursor-pointer py-1"
         >
           <span>{t('gm.seasonOps')}</span>
           <ChevronDown className={cn('h-4 w-4 transition-transform duration-200 ease-out', seasonOpen && 'rotate-180')} />
@@ -445,7 +445,7 @@ export function ClusterConsolePage() {
               className="justify-start"
               onClick={() => dispatchCommand('TheWorld:PushEvent("ms_setseason", "autumn")', t('gm.setAutumn'))}
             >
-              <Flame className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+              <Flame className="h-3.5 w-3.5 text-[var(--season-autumn)] shrink-0" />
               {t('gm.setAutumn')}
             </Button>
             <Button
@@ -454,7 +454,7 @@ export function ClusterConsolePage() {
               className="justify-start"
               onClick={() => dispatchCommand('TheWorld:PushEvent("ms_setseason", "winter")', t('gm.setWinter'))}
             >
-              <Snowflake className="h-3.5 w-3.5 text-sky-700 dark:text-sky-400 shrink-0" />
+              <Snowflake className="h-3.5 w-3.5 text-[var(--season-winter)] shrink-0" />
               {t('gm.setWinter')}
             </Button>
             <Button
@@ -463,7 +463,7 @@ export function ClusterConsolePage() {
               className="justify-start"
               onClick={() => dispatchCommand('TheWorld:PushEvent("ms_setseason", "spring")', t('gm.setSpring'))}
             >
-              <Flower2 className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
+              <Flower2 className="h-3.5 w-3.5 text-[var(--season-spring)] shrink-0" />
               {t('gm.setSpring')}
             </Button>
             <Button
@@ -472,7 +472,7 @@ export function ClusterConsolePage() {
               className="justify-start"
               onClick={() => dispatchCommand('TheWorld:PushEvent("ms_setseason", "summer")', t('gm.setSummer'))}
             >
-              <Sun className="h-3.5 w-3.5 text-orange-700 dark:text-orange-400 shrink-0" />
+              <Sun className="h-3.5 w-3.5 text-[var(--season-summer)] shrink-0" />
               {t('gm.setSummer')}
             </Button>
             <Button
@@ -481,7 +481,7 @@ export function ClusterConsolePage() {
               className="justify-start"
               onClick={() => dispatchCommand('TheWorld:PushEvent("ms_forceprecipitation", true)', t('gm.startRain'))}
             >
-              <CloudRain className="h-3.5 w-3.5 text-sky-700 dark:text-sky-400 shrink-0" />
+              <CloudRain className="h-3.5 w-3.5 text-[var(--shelf-sky-ribbon)] shrink-0" />
               {t('gm.startRain')}
             </Button>
             <Button
@@ -498,16 +498,16 @@ export function ClusterConsolePage() {
       </div>
 
       {/* Custom Snippets */}
-      <div className="space-y-2 pt-2.5 border-t border-border/80">
+      <div className="space-y-2 pt-2.5 border-t border-dashed border-[var(--border-strong)]">
         <div className="flex items-center justify-between">
-          <span className="eyebrow flex items-center gap-1">
-            <Bookmark className="h-3.5 w-3.5" />
+          <span className="font-display text-xs font-semibold text-foreground flex items-center gap-1.5">
+            <Bookmark className="h-3.5 w-3.5 text-primary" />
             {t('gm.customSnippets')}
           </span>
           <button
             type="button"
             onClick={() => setSnippetOpen(true)}
-            className="text-xs font-medium text-primary hover:underline inline-flex items-center gap-0.5 cursor-pointer py-1 px-1.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-0.5 cursor-pointer py-1 px-1.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Plus className="h-3.5 w-3.5" />
             {t('common.create')}
@@ -536,7 +536,7 @@ export function ClusterConsolePage() {
                   aria-label={`${t('common.delete')} ${s.name}`}
                   title={t('common.delete')}
                   onClick={() => setPendingConfirm({ kind: 'deleteSnippet', snippet: s })}
-                  className="flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-red-600/12 hover:text-red-700 dark:hover:text-red-300 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pressable"
+                  className="flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-[var(--shelf-blush)] hover:text-[var(--shelf-blush-ink)] shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pressable"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -547,15 +547,15 @@ export function ClusterConsolePage() {
       </div>
 
       {/* Isolated Collapsible High-Risk World Reset */}
-      <div className="pt-2.5 border-t border-border/80">
+      <div className="pt-2.5 border-t border-dashed border-[var(--border-strong)]">
         <button
           type="button"
           aria-expanded={dangerOpen}
           onClick={() => setDangerOpen((v) => !v)}
-          className="flex w-full items-center justify-between text-xs font-medium text-muted-foreground hover:text-red-700 dark:hover:text-red-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded cursor-pointer py-1"
+          className="flex w-full items-center justify-between font-display text-xs font-semibold text-muted-foreground hover:text-[var(--shelf-blush-ink)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg cursor-pointer py-1"
         >
           <span className="flex items-center gap-1.5">
-            <AlertTriangle className="h-3.5 w-3.5 text-red-700 dark:text-red-400" />
+            <AlertTriangle className="h-3.5 w-3.5 text-[var(--shelf-blush-ribbon)]" />
             {t('gm.dangerOps')}
           </span>
           <ChevronDown className={cn('h-4 w-4 transition-transform duration-200 ease-out', dangerOpen && 'rotate-180')} />
@@ -582,7 +582,9 @@ export function ClusterConsolePage() {
       {/* Row 1: Stable Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 flex-wrap">
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-[-0.025em]">{t('console.title')}</h1>
+          <h1 className="font-display text-[22px] sm:text-[25px] font-bold tracking-[-0.015em] text-foreground">
+            {t('console.title')}
+          </h1>
           <TabList
             ariaLabel={t('console.title')}
             variant="segmented"
@@ -595,12 +597,12 @@ export function ClusterConsolePage() {
               {
                 key: 'master',
                 label: t('common.master'),
-                icon: <Trees className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />,
+                icon: <Trees className="h-3.5 w-3.5 text-[var(--shelf-mint-ribbon)]" />,
               },
               {
                 key: 'caves',
                 label: t('common.caves'),
-                icon: <Mountain className="h-3.5 w-3.5 text-muted-foreground" />,
+                icon: <Mountain className="h-3.5 w-3.5 text-[var(--shelf-sky-ribbon)]" />,
                 hidden: !cavesEnabled,
               },
             ]}
@@ -733,7 +735,7 @@ export function ClusterConsolePage() {
             <div id="console-log-viewport" className="grid grid-cols-1 xl:grid-cols-2 gap-3 lg:flex-1 lg:min-h-0">
               <TerminalPane
                 title={t('common.master')}
-                icon={<Trees className="h-3.5 w-3.5 text-emerald-400" />}
+                icon={<Trees className="h-3.5 w-3.5 text-emerald-300" />}
                 active={shard === 'master'}
                 onFocusPane={() => setShard('master')}
                 connected={masterStream.connected}
@@ -746,7 +748,7 @@ export function ClusterConsolePage() {
               />
               <TerminalPane
                 title={t('common.caves')}
-                icon={<Mountain className="h-3.5 w-3.5 text-slate-400" />}
+                icon={<Mountain className="h-3.5 w-3.5 text-sky-300" />}
                 active={shard === 'caves'}
                 onFocusPane={() => setShard('caves')}
                 connected={cavesStream.connected}
@@ -764,9 +766,9 @@ export function ClusterConsolePage() {
               title={shard === 'caves' && cavesEnabled ? t('common.caves') : t('common.master')}
               icon={
                 shard === 'caves' && cavesEnabled ? (
-                  <Mountain className="h-3.5 w-3.5 text-slate-400" />
+                  <Mountain className="h-3.5 w-3.5 text-sky-300" />
                 ) : (
-                  <Trees className="h-3.5 w-3.5 text-slate-400" />
+                  <Trees className="h-3.5 w-3.5 text-emerald-300" />
                 )
               }
               active
@@ -825,9 +827,9 @@ export function ClusterConsolePage() {
 
         {/* Desktop GM Toolbox Sidebar */}
         {canOperate && showDesktopGM && (
-          <aside className="hidden lg:flex lg:flex-col w-76 shrink-0 rounded-[10px] surface-card overflow-hidden">
-            <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3 shrink-0">
-              <h2 className="text-xs font-semibold tracking-tight flex items-center gap-1.5 text-foreground">
+          <aside className="hidden lg:flex lg:flex-col w-76 shrink-0 rounded-[18px] surface-card overflow-hidden">
+            <div className="flex items-center justify-between gap-2 border-b border-dashed border-[var(--border-strong)] bg-[var(--surface-elevated)]/45 px-4 py-3 shrink-0">
+              <h2 className="font-display text-[13.5px] font-semibold flex items-center gap-1.5 text-foreground">
                 <Wand2 className="h-3.5 w-3.5 text-primary" />
                 {t('gm.title')}
               </h2>
@@ -836,7 +838,7 @@ export function ClusterConsolePage() {
                 onClick={() => setShowDesktopGM(false)}
                 aria-label={t('common.close')}
                 title={t('common.close')}
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground cursor-pointer pressable"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-[var(--surface-hover)] hover:text-foreground cursor-pointer pressable"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -869,9 +871,9 @@ export function ClusterConsolePage() {
           {createSnippetMut.error && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl border border-red-600/35 bg-red-600/10 px-3.5 py-2.5 text-xs text-red-900 dark:border-red-500/35 dark:text-red-200"
+              className="flex items-start gap-2 rounded-2xl border-[1.5px] border-[var(--shelf-blush-border)] bg-[var(--shelf-blush)] px-3.5 py-2.5 text-xs text-[var(--shelf-blush-ink)]"
             >
-              <AlertTriangle className="h-4 w-4 text-red-700 dark:text-red-400 shrink-0 mt-0.5" />
+              <AlertTriangle className="h-4 w-4 text-[var(--shelf-blush-ribbon)] shrink-0 mt-0.5" />
               <span className="break-words">{formatError(createSnippetMut.error)}</span>
             </div>
           )}
@@ -1018,14 +1020,14 @@ function TerminalPane({
       id={id}
       onClick={onFocusPane}
       className={cn(
-        'flex flex-col overflow-hidden rounded-[10px] border bg-[var(--surface-terminal)] h-[50vh] min-h-[280px] lg:h-auto lg:flex-1 lg:min-h-0 transition-colors',
+        'flex flex-col overflow-hidden rounded-[18px] border-[1.5px] bg-[var(--surface-terminal)] h-[50vh] min-h-[280px] lg:h-auto lg:flex-1 lg:min-h-0 transition-colors shadow-[var(--card-shadow)]',
         active && onFocusPane
-          ? 'border-[var(--border-strong)] ring-1 ring-ring/30'
+          ? 'border-[var(--primary)] ring-2 ring-[var(--ring)]/25'
           : 'border-[var(--surface-terminal-border)]',
       )}
     >
       {/* Terminal Status Bar */}
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--surface-terminal-border)] bg-white/[0.025] px-3.5 py-2 text-[11px] text-slate-300 shrink-0">
+      <div className="flex items-center justify-between gap-2 border-b border-dashed border-white/12 bg-white/[0.03] px-4 py-2.5 text-[11px] text-slate-300 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           {icon}
           <span className="font-semibold text-slate-100 truncate">{title}</span>
@@ -1082,12 +1084,12 @@ function TerminalPane({
               <div
                 key={`${entry.seq}-${idx}`}
                 className={cn(
-                  'break-words [overflow-wrap:anywhere] whitespace-pre-wrap rounded px-1.5 py-0.5',
-                  entry.level === 'error' && 'bg-red-500/8 text-red-400 border-l-2 border-red-500/70',
-                  entry.level === 'warn' && 'bg-amber-500/8 text-amber-300 border-l-2 border-amber-500/70',
+                  'break-words [overflow-wrap:anywhere] whitespace-pre-wrap rounded-md px-2 py-0.5',
+                  entry.level === 'error' && 'bg-red-500/14 text-red-300 ring-1 ring-inset ring-red-500/25',
+                  entry.level === 'warn' && 'bg-amber-500/14 text-amber-200 ring-1 ring-inset ring-amber-500/25',
                   entry.level === 'chat' && 'text-sky-300',
-                  entry.level === 'system' && 'text-emerald-400',
-                  entry.level === 'info' && 'text-slate-200',
+                  entry.level === 'system' && 'text-emerald-300',
+                  entry.level === 'info' && 'text-[#e5e7f5]',
                 )}
               >
                 {entry.message}

@@ -9,10 +9,10 @@ export function ShardStateBadge({ state }: { state?: ShardState | CompositeClust
 
   if (st === 'running') {
     return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-foreground">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--shelf-mint-border)] bg-[var(--shelf-mint)] px-2.5 py-0.5 text-xs font-semibold text-[var(--shelf-mint-ink)]">
         <span className="relative inline-flex h-2 w-2 items-center justify-center shrink-0" aria-hidden="true">
           <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-500/45 dst-live-ring" />
-          <span className="relative inline-flex h-[7px] w-[7px] rounded-full bg-emerald-600 dark:bg-emerald-500" />
+          <span className="relative inline-flex h-[7px] w-[7px] rounded-full bg-emerald-600 dark:bg-emerald-400" />
         </span>
         {t('common.running')}
       </span>
@@ -20,7 +20,7 @@ export function ShardStateBadge({ state }: { state?: ShardState | CompositeClust
   }
   if (st === 'degraded') {
     return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-amber-700 dark:text-amber-400">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)] px-2.5 py-0.5 text-xs font-semibold text-[var(--shelf-butter-ink)]">
         <span className="h-[7px] w-[7px] rounded-full bg-amber-500 shrink-0" aria-hidden="true" />
         {t('common.degraded')}
       </span>
@@ -28,7 +28,7 @@ export function ShardStateBadge({ state }: { state?: ShardState | CompositeClust
   }
   if (st === 'starting' || st === 'stopping') {
     return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-amber-700 dark:text-amber-400">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)] px-2.5 py-0.5 text-xs font-semibold text-[var(--shelf-butter-ink)]">
         <Loader2 className="h-3 w-3 animate-spin shrink-0" aria-hidden="true" />
         {t(`common.${st}`)}
       </span>
@@ -36,78 +36,79 @@ export function ShardStateBadge({ state }: { state?: ShardState | CompositeClust
   }
   if (st === 'crashed') {
     return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-red-700 dark:text-red-400">
-        <span className="h-[7px] w-[7px] rounded-full bg-red-600 dark:bg-red-500 shrink-0" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--shelf-blush-border)] bg-[var(--shelf-blush)] px-2.5 py-0.5 text-xs font-semibold text-[var(--shelf-blush-ink)]">
+        <span className="h-[7px] w-[7px] rounded-full bg-red-600 dark:bg-red-400 shrink-0" aria-hidden="true" />
         {t('common.crashed')}
       </span>
     )
   }
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-muted-foreground">
-      <span className="h-[7px] w-[7px] rounded-full bg-muted-foreground/45 shrink-0" aria-hidden="true" />
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--shelf-dormant-border)] bg-[var(--shelf-dormant)] px-2.5 py-0.5 text-xs font-semibold text-[var(--shelf-dormant-ink)]">
+      <span className="h-[7px] w-[7px] rounded-full bg-muted-foreground/50 shrink-0" aria-hidden="true" />
       {t('common.stopped')}
     </span>
   )
 }
 
-/** Pure inline SVG compact Day/Dusk/Night Clock Dial */
+/** Crisp ink-outlined Day/Dusk/Night Clock Dial sticker badge */
 export function DSTClockDial({ phase, className }: { phase?: string; className?: string }) {
   const angle = phase === 'night' ? 310 : phase === 'dusk' ? 215 : 65
   const known = phase === 'day' || phase === 'dusk' || phase === 'night'
 
   return (
     <svg
-      viewBox="0 0 24 24"
-      className={cn('h-5 w-5 shrink-0 text-foreground', className)}
+      viewBox="0 0 32 32"
+      className={cn('h-6 w-6 shrink-0 text-foreground', className)}
       aria-hidden="true"
       focusable="false"
     >
-      <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="1.6" opacity="0.16" />
+      <circle cx="16" cy="16" r="14" fill="var(--card)" stroke="var(--ink-border)" strokeWidth="1.8" />
       <path
-        d="M 12 2.5 A 9.5 9.5 0 0 1 21.5 12 A 9.5 9.5 0 0 1 16.8 20.2"
+        d="M 16 4.8 A 11.2 11.2 0 0 1 27.2 16 A 11.2 11.2 0 0 1 21.6 25.7"
         fill="none"
         stroke={known ? 'var(--phase-day)' : 'currentColor'}
-        strokeWidth="2.1"
-        strokeLinecap="round"
+        strokeWidth="3.6"
+        strokeLinecap="butt"
         className="transition-opacity duration-200"
-        opacity={!known ? '0.2' : phase === 'day' ? '1' : '0.3'}
+        opacity={!known ? '0.18' : phase === 'day' ? '1' : '0.35'}
       />
       <path
-        d="M 16.8 20.2 A 9.5 9.5 0 0 1 5.2 18.6"
+        d="M 21.6 25.7 A 11.2 11.2 0 0 1 8.1 23.9"
         fill="none"
         stroke={known ? 'var(--phase-dusk)' : 'currentColor'}
-        strokeWidth="2.1"
-        strokeLinecap="round"
+        strokeWidth="3.6"
+        strokeLinecap="butt"
         className="transition-opacity duration-200"
-        opacity={!known ? '0.2' : phase === 'dusk' ? '1' : '0.3'}
+        opacity={!known ? '0.18' : phase === 'dusk' ? '1' : '0.35'}
       />
       <path
-        d="M 5.2 18.6 A 9.5 9.5 0 0 1 12 2.5"
+        d="M 8.1 23.9 A 11.2 11.2 0 0 1 16 4.8"
         fill="none"
         stroke={known ? 'var(--phase-night)' : 'currentColor'}
-        strokeWidth="2.1"
-        strokeLinecap="round"
+        strokeWidth="3.6"
+        strokeLinecap="butt"
         className="transition-opacity duration-200"
-        opacity={!known ? '0.2' : phase === 'night' ? '1' : '0.3'}
+        opacity={!known ? '0.18' : phase === 'night' ? '1' : '0.35'}
       />
+      <circle cx="16" cy="16" r="7" fill="var(--card)" stroke="var(--ink-border)" strokeWidth="1.2" opacity="0.85" />
       <line
-        x1="12"
-        y1="12"
-        x2="12"
-        y2="5.5"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        opacity={known ? 1 : 0.35}
+        x1="16"
+        y1="16"
+        x2="16"
+        y2="7.5"
+        stroke="var(--ink-border)"
+        strokeWidth="2"
+        opacity={known ? 1 : 0.4}
         strokeLinecap="round"
         className="transition-transform duration-300 ease-in-out motion-reduce:transition-none"
-        style={{ transform: `rotate(${angle}deg)`, transformOrigin: '12px 12px' }}
+        style={{ transform: `rotate(${angle}deg)`, transformOrigin: '16px 16px' }}
       />
-      <circle cx="12" cy="12" r="1.4" fill="currentColor" />
+      <circle cx="16" cy="16" r="2" fill="var(--ink-border)" />
     </svg>
   )
 }
 
-/** Precision 16-segment World Clock Dial for Overview */
+/** Illustrated 16-segment World Clock Medallion for Dashboard & Cluster Overview */
 export function DSTClockHeroDial({
   day,
   phase = 'day',
@@ -121,7 +122,6 @@ export function DSTClockHeroDial({
 }) {
   const angle = phase === 'night' ? 310 : phase === 'dusk' ? 215 : 68
   const ticks = Array.from({ length: 16 }, (_, i) => i * 22.5)
-
   const seasonTone = `var(--season-${['winter', 'spring', 'summer'].includes(season) ? season : 'autumn'})`
 
   return (
@@ -131,78 +131,77 @@ export function DSTClockHeroDial({
       aria-hidden="true"
       focusable="false"
     >
-      <circle cx="48" cy="48" r="45" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.14" />
+      {/* White sticker keyline outer halo + ink bezel */}
+      <circle cx="48" cy="48" r="46" fill="var(--sticker-keyline)" />
+      <circle cx="48" cy="48" r="42.5" fill="var(--card)" stroke="var(--ink-border)" strokeWidth="2.4" />
 
       {ticks.map((deg) => (
         <line
           key={deg}
           x1="48"
-          y1="6.5"
+          y1="8"
           x2="48"
-          y2={deg % 90 === 0 ? '11' : '9'}
-          stroke="currentColor"
-          strokeWidth={deg % 90 === 0 ? '1.2' : '0.8'}
-          opacity={deg % 90 === 0 ? '0.4' : '0.18'}
+          y2={deg % 90 === 0 ? '13' : '10.5'}
+          stroke="var(--ink-border)"
+          strokeWidth={deg % 90 === 0 ? '1.6' : '1'}
+          opacity={deg % 90 === 0 ? '0.55' : '0.24'}
           transform={`rotate(${deg} 48 48)`}
         />
       ))}
 
       {/* Day segment */}
       <path
-        d="M 48 16 A 32 32 0 0 1 80 48 A 32 32 0 0 1 64 75.7"
+        d="M 48 16.5 A 31.5 31.5 0 0 1 79.5 48 A 31.5 31.5 0 0 1 63.8 75.3"
         fill="none"
         stroke="var(--phase-day)"
-        strokeWidth="5.5"
+        strokeWidth="9"
         strokeLinecap="butt"
         className="transition-opacity duration-300"
-        opacity={phase === 'day' || !phase || phase === 'unknown' ? '0.95' : '0.24'}
+        opacity={phase === 'day' || !phase || phase === 'unknown' ? '1' : '0.52'}
       />
       {/* Dusk segment */}
       <path
-        d="M 64 75.7 A 32 32 0 0 1 22.2 66.8"
+        d="M 63.8 75.3 A 31.5 31.5 0 0 1 22.5 66.7"
         fill="none"
         stroke="var(--phase-dusk)"
-        strokeWidth="5.5"
+        strokeWidth="9"
         strokeLinecap="butt"
         className="transition-opacity duration-300"
-        opacity={phase === 'dusk' ? '0.95' : '0.24'}
+        opacity={phase === 'dusk' ? '1' : '0.52'}
       />
       {/* Night segment */}
       <path
-        d="M 22.2 66.8 A 32 32 0 0 1 48 16"
+        d="M 22.5 66.7 A 31.5 31.5 0 0 1 48 16.5"
         fill="none"
         stroke="var(--phase-night)"
-        strokeWidth="5.5"
+        strokeWidth="9"
         strokeLinecap="butt"
         className="transition-opacity duration-300"
-        opacity={phase === 'night' ? '0.95' : '0.24'}
+        opacity={phase === 'night' ? '1' : '0.52'}
       />
 
-      <circle cx="48" cy="48" r="24" fill="var(--card)" stroke="currentColor" strokeWidth="1" opacity="0.16" />
-      <circle cx="48" cy="48" r="23.5" fill="var(--card)" />
+      <circle cx="48" cy="48" r="23" fill="var(--background)" stroke="var(--ink-border)" strokeWidth="2" />
 
       <g
         className="transition-transform duration-500 [transition-timing-function:var(--ease-out)] motion-reduce:transition-none"
         style={{ transform: `rotate(${angle}deg)`, transformOrigin: '48px 48px' }}
       >
-        <polygon points="48,12 45.2,20.5 50.8,20.5" fill="currentColor" />
+        <polygon points="48,11 44.5,20 51.5,20" fill="var(--ink-border)" />
       </g>
 
       {day && day > 0 ? (
-        <>
-          <text
-            x="48"
-            y={day >= 1000 ? 54 : day >= 100 ? 55 : 57}
-            textAnchor="middle"
-            fill="var(--foreground)"
-            fontSize={day >= 1000 ? 15 : day >= 100 ? 20 : 26}
-            className="font-display"
-          >
-            {day}
-          </text>
-        </>
+        <text
+          x="48"
+          y={day >= 1000 ? 54 : day >= 100 ? 55 : 57}
+          textAnchor="middle"
+          fill="var(--foreground)"
+          fontSize={day >= 1000 ? 15 : day >= 100 ? 19 : 24}
+          className="font-display"
+        >
+          {day}
+        </text>
       ) : (
-        <circle cx="48" cy="48" r="3.5" fill={seasonTone} opacity="0.7" />
+        <circle cx="48" cy="48" r="4.5" fill={seasonTone} opacity="0.8" />
       )}
     </svg>
   )
@@ -233,17 +232,17 @@ export function SeasonBadge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 whitespace-nowrap font-medium tabular-nums text-xs text-muted-foreground',
+        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-card px-2.5 py-0.5 font-semibold tabular-nums text-xs text-foreground',
         size === 'md' ? 'text-[12.5px]' : 'text-xs',
       )}
     >
-      {size === 'md' ? <DSTClockDial phase={phase} className="h-4 w-4" /> : (seasonIcon[season] ?? seasonIcon.autumn)}
-      <span className="text-foreground">{t(`dashboard.seasons.${season}`, season)}</span>
+      {size === 'md' ? <DSTClockDial phase={phase} className="h-4.5 w-4.5" /> : (seasonIcon[season] ?? seasonIcon.autumn)}
+      <span>{t(`dashboard.seasons.${season}`, season)}</span>
       <span aria-hidden="true" className="opacity-45">
         ·
       </span>
-      <span className="text-foreground">{t('dashboard.day', { day })}</span>
-      {phaseLabel && size === 'md' && <span className="text-muted-foreground">({phaseLabel})</span>}
+      <span className="font-display">{t('dashboard.day', { day })}</span>
+      {phaseLabel && size === 'md' && <span className="text-muted-foreground font-normal">({phaseLabel})</span>}
     </span>
   )
 }

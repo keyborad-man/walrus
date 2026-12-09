@@ -125,7 +125,6 @@ export function SteamPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow={t('nav.system')}
         title={t('steam.title')}
         subtitle={t('steam.subtitle')}
         actions={
@@ -152,27 +151,73 @@ export function SteamPage() {
 
       {/* Status Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
+        <Card
+          className={
+            status?.installed
+              ? 'border-[var(--shelf-mint-border)] bg-[var(--shelf-mint)]/65'
+              : 'border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)]/65'
+          }
+        >
           <CardHeader className="pb-2">
-            <CardDescription>{t('steam.localVersion')}</CardDescription>
+            <CardDescription
+              className={
+                status?.installed ? 'text-[var(--shelf-mint-ink)]/80 font-medium' : 'text-[var(--shelf-butter-ink)]/80 font-medium'
+              }
+            >
+              {t('steam.localVersion')}
+            </CardDescription>
             <CardTitle className="flex items-center gap-2.5 flex-wrap">
-              <span className="font-display text-[30px] leading-none">{status?.local_version || '—'}</span>
+              <span
+                className={
+                  status?.installed
+                    ? 'font-display text-[30px] leading-none tabular-nums text-[var(--shelf-mint-ink)]'
+                    : 'font-display text-[30px] leading-none tabular-nums text-[var(--shelf-butter-ink)]'
+                }
+              >
+                {status?.local_version || '—'}
+              </span>
               <Badge variant={status?.installed ? 'success' : 'warning'}>
                 {status?.installed ? t('steam.installed') : t('steam.notInstalled')}
               </Badge>
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-xs text-muted-foreground tabular-nums">
+          <CardContent
+            className={
+              status?.installed
+                ? 'text-xs text-[var(--shelf-mint-ink)]/80 tabular-nums'
+                : 'text-xs text-[var(--shelf-butter-ink)]/80 tabular-nums'
+            }
+          >
             {t('steam.lastUpdatedLabel')}:{' '}
             {status?.last_updated_at ? formatDateTime(status.last_updated_at) : t('steam.neverRecorded')}
           </CardContent>
         </Card>
 
-        <Card>
+        <Card
+          className={
+            status?.update_needed
+              ? 'border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)]/65'
+              : 'border-[var(--shelf-sky-border)] bg-[var(--shelf-sky)]/65'
+          }
+        >
           <CardHeader className="pb-2">
-            <CardDescription>{t('steam.remoteVersion')}</CardDescription>
+            <CardDescription
+              className={
+                status?.update_needed ? 'text-[var(--shelf-butter-ink)]/80 font-medium' : 'text-[var(--shelf-sky-ink)]/80 font-medium'
+              }
+            >
+              {t('steam.remoteVersion')}
+            </CardDescription>
             <CardTitle className="flex items-center gap-2.5 flex-wrap">
-              <span className="font-display text-[30px] leading-none">{status?.remote_version || '—'}</span>
+              <span
+                className={
+                  status?.update_needed
+                    ? 'font-display text-[30px] leading-none tabular-nums text-[var(--shelf-butter-ink)]'
+                    : 'font-display text-[30px] leading-none tabular-nums text-[var(--shelf-sky-ink)]'
+                }
+              >
+                {status?.remote_version || '—'}
+              </span>
               {status?.remote_version &&
                 (status.update_needed ? (
                   <Badge variant="warning">
@@ -187,7 +232,13 @@ export function SteamPage() {
                 ))}
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-xs text-muted-foreground tabular-nums">
+          <CardContent
+            className={
+              status?.update_needed
+                ? 'text-xs text-[var(--shelf-butter-ink)]/80 tabular-nums'
+                : 'text-xs text-[var(--shelf-sky-ink)]/80 tabular-nums'
+            }
+          >
             {t('steam.lastCheckedLabel')}:{' '}
             {status?.last_checked_at ? formatDateTime(status.last_checked_at) : t('steam.neverRecorded')}
           </CardContent>
@@ -272,7 +323,7 @@ export function SteamPage() {
         <CardContent>
           <div
             ref={logContainerRef}
-            className="h-[380px] overflow-y-auto rounded-xl border border-[var(--surface-terminal-border)] bg-[var(--surface-terminal)] p-4 font-mono text-xs leading-relaxed text-slate-200"
+            className="h-[380px] overflow-y-auto rounded-2xl border-[1.5px] border-[var(--surface-terminal-border)] bg-[var(--surface-terminal)] p-4 font-mono text-xs leading-relaxed text-[#ececf6]"
           >
             {logs.length === 0 ? (
               <div className="h-full flex items-center justify-center text-slate-400 text-center px-4">

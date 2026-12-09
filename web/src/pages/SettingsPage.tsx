@@ -379,7 +379,6 @@ export function SettingsPage() {
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <PageHeader
-        eyebrow={t('nav.system')}
         title={t('settings.title')}
         subtitle={t('settings.subtitle')}
         badge={isDirty ? <Badge variant="warning">{t('files.unsaved')}</Badge> : undefined}
@@ -483,7 +482,7 @@ export function SettingsPage() {
 
           <CardContent className="space-y-4 text-xs">
             {/* Version Metadata Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 rounded-lg border border-border bg-secondary/25 p-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 rounded-2xl border-[1.5px] border-dashed border-[var(--border-strong)] bg-[var(--surface-elevated)]/55 p-3.5">
               <div className="space-y-0.5 min-w-0">
                 <div className="text-muted-foreground">{t('settings.currentVersion')}</div>
                 <div className="font-mono font-medium text-foreground truncate">
@@ -577,7 +576,7 @@ export function SettingsPage() {
                 </div>
                 {versionInfo.release_notes && (
                   <CollapsibleContent open={showReleaseNotes}>
-                    <pre className="mt-1.5 max-h-56 overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-secondary/35 p-3 font-mono text-[11.5px] leading-relaxed text-foreground">
+                    <pre className="mt-1.5 max-h-56 overflow-auto whitespace-pre-wrap rounded-2xl border-[1.5px] border-border bg-[var(--surface-elevated)]/55 p-3.5 font-mono text-[11.5px] leading-relaxed text-foreground">
                       {versionInfo.release_notes}
                     </pre>
                   </CollapsibleContent>
@@ -593,9 +592,9 @@ export function SettingsPage() {
                 <div
                   role="status"
                   aria-live="polite"
-                  className="flex items-start gap-2.5 rounded-lg border border-sky-600/30 bg-sky-500/10 px-3.5 py-2.5 text-sky-950 dark:border-sky-500/35 dark:text-sky-200 leading-relaxed"
+                  className="flex items-start gap-2.5 rounded-2xl border-[1.5px] border-[var(--shelf-sky-border)] bg-[var(--shelf-sky)] px-4 py-3 text-[var(--shelf-sky-ink)] leading-relaxed"
                 >
-                  <Loader2 className="h-4 w-4 shrink-0 mt-0.5 animate-spin text-sky-700 dark:text-sky-400" />
+                  <Loader2 className="h-4 w-4 shrink-0 mt-0.5 animate-spin text-[var(--shelf-sky-ribbon)]" />
                   <div>
                     {t('settings.targetImagePendingHint', {
                       version: versionInfo.latest_version || 'latest',
@@ -610,11 +609,11 @@ export function SettingsPage() {
               <div
                 role="status"
                 aria-live="polite"
-                className="flex items-start gap-2.5 rounded-lg border border-amber-600/30 bg-amber-500/10 px-3.5 py-2.5 text-amber-950 dark:border-amber-500/35 dark:text-amber-200"
+                className="flex items-start gap-2.5 rounded-2xl border-[1.5px] border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)] px-4 py-3 text-[var(--shelf-butter-ink)]"
               >
-                <Loader2 className="h-4 w-4 shrink-0 mt-0.5 animate-spin text-amber-700 dark:text-amber-400" />
+                <Loader2 className="h-4 w-4 shrink-0 mt-0.5 animate-spin text-[var(--shelf-butter-ribbon)]" />
                 <div className="space-y-0.5 min-w-0">
-                  <div className="font-medium">
+                  <div className="font-semibold">
                     {upgradePhase === 'pulling'
                       ? t('settings.pullingImage')
                       : upgradePhase === 'restarting'
@@ -631,11 +630,11 @@ export function SettingsPage() {
             {upgradePhase === 'failed' && (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-lg border border-red-600/30 bg-red-600/10 px-3.5 py-2.5 text-red-900 dark:border-red-500/35 dark:text-red-200"
+                className="flex items-start gap-2.5 rounded-2xl border-[1.5px] border-[var(--shelf-blush-border)] bg-[var(--shelf-blush)] px-4 py-3 text-[var(--shelf-blush-ink)]"
               >
-                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-red-700 dark:text-red-400" />
+                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[var(--shelf-blush-ribbon)]" />
                 <div className="space-y-0.5 min-w-0">
-                  <div className="font-medium">{t('settings.upgradeFailed')}</div>
+                  <div className="font-semibold">{t('settings.upgradeFailed')}</div>
                   {upgradeError && <div className="font-mono text-[11px] break-all">{upgradeError}</div>}
                 </div>
               </div>
@@ -643,7 +642,7 @@ export function SettingsPage() {
 
             {/* Graceful Fallback when Docker Socket is not mounted or not in Docker */}
             {!versionInfo.docker.can_self_upgrade && (
-              <div className="space-y-2 rounded-lg border border-border bg-secondary/35 p-3">
+              <div className="space-y-2 rounded-2xl border-[1.5px] border-dashed border-[var(--border-strong)] bg-[var(--surface-elevated)]/55 p-3.5">
                 <div className="flex items-start gap-2 text-muted-foreground leading-relaxed">
                   <Terminal className="h-3.5 w-3.5 shrink-0 mt-0.5 text-foreground" />
                   <span>
@@ -652,7 +651,7 @@ export function SettingsPage() {
                       : t('settings.dockerNotInContainer')}
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-background px-2.5 py-1.5">
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 py-1.5">
                   <code className="font-mono text-[11.5px] text-foreground break-all">{MANUAL_UPGRADE_CMD}</code>
                   <CopyButton value={MANUAL_UPGRADE_CMD} />
                 </div>
@@ -681,7 +680,10 @@ export function SettingsPage() {
                 min={1024}
                 max={65000}
                 aria-invalid={!portPoolValid}
-                className={cn(!portPoolValid && 'border-red-600 focus-visible:ring-red-600')}
+                className={cn(
+                  'font-mono tabular-nums',
+                  !portPoolValid && 'border-[var(--destructive)] focus-visible:ring-[var(--destructive)]',
+                )}
                 value={portStart}
                 onChange={(e) => setPortStart(Number(e.target.value))}
               />
@@ -694,14 +696,17 @@ export function SettingsPage() {
                 min={1030}
                 max={65535}
                 aria-invalid={!portPoolValid}
-                className={cn(!portPoolValid && 'border-red-600 focus-visible:ring-red-600')}
+                className={cn(
+                  'font-mono tabular-nums',
+                  !portPoolValid && 'border-[var(--destructive)] focus-visible:ring-[var(--destructive)]',
+                )}
                 value={portEnd}
                 onChange={(e) => setPortEnd(Number(e.target.value))}
               />
             </div>
           </div>
           {!portPoolValid ? (
-            <p role="alert" className="text-xs font-medium text-red-700 dark:text-red-400">
+            <p role="alert" className="text-xs font-medium text-[var(--destructive)]">
               {t('settings.portPoolInvalid')}
             </p>
           ) : (
@@ -751,7 +756,7 @@ export function SettingsPage() {
               </button>
               <CollapsibleContent open={showTokenGuide}>
                 <div className="pt-1.5">
-                  <div className="rounded-lg bg-secondary/45 px-3 py-2 text-xs text-muted-foreground leading-relaxed">
+                  <div className="rounded-2xl border-[1.5px] border-dashed border-[var(--border-strong)] bg-[var(--surface-elevated)]/55 px-3.5 py-2.5 text-xs text-muted-foreground leading-relaxed">
                     {t('auth.tokenGuideSteps')}
                   </div>
                 </div>
@@ -818,7 +823,7 @@ export function SettingsPage() {
           <CardDescription>{t('settings.proxySectionHint')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-secondary/25 px-3.5 py-2.5">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border-[1.5px] border-border bg-[var(--surface-elevated)]/50 px-4 py-2.5">
             <Label htmlFor="set-proxy-enabled" className="cursor-pointer font-medium">
               {t('settings.proxyEnabled')}
             </Label>
@@ -866,7 +871,7 @@ export function SettingsPage() {
                 aria-invalid={!proxyValid}
                 className={cn(
                   'font-mono text-xs sm:flex-1',
-                  !proxyValid && 'border-red-600 focus-visible:ring-red-600',
+                  !proxyValid && 'border-[var(--destructive)] focus-visible:ring-[var(--destructive)]',
                 )}
                 placeholder={
                   data.settings.has_proxy_auth && !clearProxyUrl
@@ -902,11 +907,11 @@ export function SettingsPage() {
             </div>
 
             {!proxySyntaxValid ? (
-              <p role="alert" className="text-xs font-medium text-red-700 dark:text-red-400">
+              <p role="alert" className="text-xs font-medium text-[var(--destructive)]">
                 {t('settings.proxyUrlInvalid')}
               </p>
             ) : proxyMissingUrl ? (
-              <p role="alert" className="text-xs font-medium text-red-700 dark:text-red-400">
+              <p role="alert" className="text-xs font-medium text-[var(--destructive)]">
                 {t('settings.proxyUrlRequired')}
               </p>
             ) : (
@@ -917,16 +922,16 @@ export function SettingsPage() {
               <div
                 role={proxyTestFeedback.ok ? 'status' : 'alert'}
                 className={cn(
-                  'flex items-start gap-2 rounded-lg border px-3 py-2 text-xs',
+                  'flex items-start gap-2 rounded-2xl border-[1.5px] px-3.5 py-2.5 text-xs',
                   proxyTestFeedback.ok
-                    ? 'border-emerald-600/30 bg-emerald-500/10 text-emerald-950 dark:border-emerald-500/35 dark:text-emerald-200'
-                    : 'border-red-600/30 bg-red-600/10 text-red-900 dark:border-red-500/35 dark:text-red-200',
+                    ? 'border-[var(--shelf-mint-border)] bg-[var(--shelf-mint)] text-[var(--shelf-mint-ink)]'
+                    : 'border-[var(--shelf-blush-border)] bg-[var(--shelf-blush)] text-[var(--shelf-blush-ink)]',
                 )}
               >
                 {proxyTestFeedback.ok ? (
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-0.5 text-emerald-700 dark:text-emerald-400" />
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[var(--shelf-mint-ribbon)]" />
                 ) : (
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-red-700 dark:text-red-400" />
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[var(--shelf-blush-ribbon)]" />
                 )}
                 <div>
                   {proxyTestFeedback.ok
@@ -981,6 +986,7 @@ export function SettingsPage() {
               type="number"
               min={1}
               max={200}
+              className="font-mono tabular-nums"
               value={backupRetain}
               onChange={(e) => setBackupRetain(Number(e.target.value))}
             />

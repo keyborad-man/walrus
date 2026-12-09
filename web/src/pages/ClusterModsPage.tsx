@@ -60,7 +60,7 @@ function ModThumbnail({ src, alt }: { src?: string; alt: string }) {
   if (!src || failed) {
     return (
       <div
-        className="h-12 w-12 rounded-lg border border-border bg-secondary/75 text-muted-foreground flex items-center justify-center shrink-0"
+        className="h-12 w-12 rounded-xl border-[1.5px] border-border ring-2 ring-[var(--sticker-keyline)] bg-[var(--surface-elevated)] text-muted-foreground flex items-center justify-center shrink-0"
         aria-hidden="true"
       >
         <Package className="h-5 w-5" />
@@ -76,7 +76,7 @@ function ModThumbnail({ src, alt }: { src?: string; alt: string }) {
       decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
-      className="h-12 w-12 rounded-lg object-cover border border-border bg-secondary/40 shrink-0"
+      className="h-12 w-12 rounded-xl object-cover border-[1.5px] border-border ring-2 ring-[var(--sticker-keyline)] bg-[var(--surface-elevated)] shrink-0"
     />
   )
 }
@@ -101,7 +101,7 @@ function FavoriteToggle({
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className={active ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}
+      className={active ? 'text-[var(--shelf-butter-ribbon)]' : 'text-muted-foreground'}
     >
       <Star className={cn('h-4 w-4', active && 'fill-current')} />
     </Button>
@@ -541,14 +541,13 @@ export function ClusterModsPage() {
     <div className="space-y-6">
       {/* Header + Sync Control */}
       <PageHeader
-        eyebrow={t('nav.groupCare')}
         title={t('mods.title')}
         subtitle={t('mods.subtitle')}
         actions={
           cavesEnabled ? (
             <div className="flex items-center gap-2.5 flex-wrap">
-              <div className="flex items-center gap-2.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs">
-                <span className="font-medium">{t('mods.syncLabel')}</span>
+              <div className="flex items-center gap-2.5 rounded-2xl border-[1.5px] border-border bg-card px-3.5 py-1.5 text-xs shadow-xs">
+                <span className="font-semibold">{t('mods.syncLabel')}</span>
                 <Switch
                   checked={modSync}
                   disabled={!canOperate || syncMut.isPending}
@@ -563,8 +562,8 @@ export function ClusterModsPage() {
                   value={shard}
                   onChange={requestShardChange}
                   items={[
-                    { key: 'master', label: t('common.master'), icon: <Trees className="h-3.5 w-3.5" /> },
-                    { key: 'caves', label: t('common.caves'), icon: <Mountain className="h-3.5 w-3.5" /> },
+                    { key: 'master', label: t('common.master'), icon: <Trees className="h-3.5 w-3.5 text-[var(--shelf-mint-ribbon)]" /> },
+                    { key: 'caves', label: t('common.caves'), icon: <Mountain className="h-3.5 w-3.5 text-[var(--shelf-sky-ribbon)]" /> },
                   ]}
                 />
               )}
@@ -574,10 +573,10 @@ export function ClusterModsPage() {
       />
 
       {modsNeedRestart && isClusterRunning && canOperate && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-3.5 py-2.5 text-[13px]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[1.5px] border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)] px-4 py-3 text-[13px] text-[var(--shelf-butter-ink)]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="h-[7px] w-[7px] rounded-full bg-amber-500 shrink-0" aria-hidden="true" />
-            <span className="text-foreground/90">{t('mods.savedRestartPrompt')}</span>
+            <span className="h-2 w-2 rounded-full bg-[var(--shelf-butter-ribbon)] shrink-0" aria-hidden="true" />
+            <span className="font-medium">{t('mods.savedRestartPrompt')}</span>
           </div>
           <Button
             size="sm"
@@ -642,15 +641,15 @@ export function ClusterModsPage() {
           )}
 
           {focusModId && !isLoading && !focusMod && (
-            <p className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] px-3 py-2 text-[13px] text-amber-800 dark:text-amber-300">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <p className="flex items-center gap-2 rounded-2xl border-[1.5px] border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)] px-4 py-2.5 text-[13px] text-[var(--shelf-butter-ink)]">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[var(--shelf-butter-ribbon)]" aria-hidden="true" />
               {t('mods.crashSuspectMissing', { id: focusModId })}
             </p>
           )}
           {outdatedModIds.size > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] px-3.5 py-2.5 text-[13px]">
-              <p className="flex items-start gap-2 min-w-0 text-amber-900 dark:text-amber-300">
-                <Download className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[1.5px] border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)] px-4 py-3 text-[13px] text-[var(--shelf-butter-ink)]">
+              <p className="flex items-start gap-2 min-w-0 font-medium">
+                <Download className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--shelf-butter-ribbon)]" aria-hidden="true" />
                 <span>{t('mods.updatesAvailable', { count: outdatedModIds.size })}</span>
               </p>
               {canOperate && (
@@ -710,16 +709,17 @@ export function ClusterModsPage() {
                   id={`mod-card-${m.mod_id}`}
                   interactive={m.enabled}
                   className={cn(
-                    !m.enabled && 'border-dashed bg-muted/40',
+                    !m.enabled && 'border-dashed bg-[var(--shelf-dormant)]/55',
                     outdatedModIds.has(m.mod_id) && 'mod-update-glow',
-                    focusMod?.mod_id === m.mod_id && 'border-red-500/60 ring-2 ring-red-500/25',
+                    focusMod?.mod_id === m.mod_id &&
+                      'border-[var(--shelf-blush-border)] ring-2 ring-[var(--shelf-blush-ribbon)]/25',
                   )}
                 >
                   <CardContent className="p-4 sm:p-5 space-y-3">
                     {focusMod?.mod_id === m.mod_id && (
-                      <div className="space-y-2 rounded-md bg-red-500/[0.08] px-2.5 py-2 text-xs text-red-800 dark:text-red-300">
-                        <p className="flex items-start gap-1.5">
-                          <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <div className="space-y-2 rounded-2xl border-[1.5px] border-[var(--shelf-blush-border)] bg-[var(--shelf-blush)] px-3 py-2.5 text-xs text-[var(--shelf-blush-ink)]">
+                        <p className="flex items-start gap-1.5 font-medium">
+                          <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0 text-[var(--shelf-blush-ribbon)]" aria-hidden="true" />
                           <span>{m.enabled ? t('mods.crashSuspect') : t('mods.crashSuspectDisabled')}</span>
                         </p>
                         {!m.enabled && canOperate && (
@@ -730,7 +730,7 @@ export function ClusterModsPage() {
                                 ? t('mods.recoverShard', { shard: t(focusShard === 'caves' ? 'common.cavesShort' : 'common.masterShort') })
                                 : t('mods.recoverWorld')}
                             </Button>
-                            <Link to="/" className="text-xs text-foreground underline underline-offset-2 hover:opacity-80">
+                            <Link to="/" className="text-xs font-medium underline underline-offset-2 hover:opacity-80">
                               {t('mods.backToDashboard')}
                             </Link>
                           </div>
@@ -741,7 +741,7 @@ export function ClusterModsPage() {
                       <div className="flex items-start gap-3 min-w-0">
                         <ModThumbnail src={m.preview_url} alt={m.name} />
                         <div className="min-w-0">
-                          <h2 className="font-semibold text-sm truncate">{m.name}</h2>
+                          <h2 className="font-display font-semibold text-[14.5px] truncate">{m.name}</h2>
                           <div className="flex items-center gap-1.5 flex-wrap mt-1">
                             <Badge variant="secondary" className="font-mono">
                               {m.mod_id}
@@ -773,17 +773,17 @@ export function ClusterModsPage() {
                     )}
 
                     {m.client_only && (
-                      <div className="flex items-center gap-1.5 rounded-lg border border-amber-600/35 bg-amber-500/12 px-2.5 py-1.5 text-xs text-amber-900 dark:border-amber-500/30 dark:text-amber-300">
-                        <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                      <div className="flex items-center gap-1.5 rounded-xl border-[1.5px] border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)] px-3 py-1.5 text-xs font-medium text-[var(--shelf-butter-ink)]">
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[var(--shelf-butter-ribbon)]" />
                         <span>{t('mods.clientOnlyWarn')}</span>
                       </div>
                     )}
 
                     {!m.downloaded && !m.is_local && (
-                      <div className="text-xs text-amber-900 dark:text-amber-300">{t('mods.notDownloaded')}</div>
+                      <div className="text-xs font-medium text-[var(--shelf-butter-ink)]">{t('mods.notDownloaded')}</div>
                     )}
 
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-border">
+                    <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-dashed border-[var(--border-strong)]">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <Button
                           size="sm"
@@ -827,7 +827,7 @@ export function ClusterModsPage() {
                             variant="ghost"
                             aria-label={`${t('mods.remove')} ${m.name}`}
                             title={t('mods.remove')}
-                            className="text-red-700 hover:bg-red-600/12 dark:text-red-400 dark:hover:bg-red-500/12"
+                            className="text-[var(--shelf-blush-ribbon)] hover:bg-[var(--shelf-blush)] hover:text-[var(--shelf-blush-ink)]"
                             onClick={() => setRemoveTarget(m)}
                           >
                             <Trash2 className="h-4 w-4" />
@@ -878,7 +878,7 @@ export function ClusterModsPage() {
                         <div className="flex items-start gap-3">
                           <ModThumbnail src={f.preview_url} alt={f.name || f.mod_id} />
                           <div className="min-w-0">
-                            <h2 className="font-semibold text-sm line-clamp-1">{f.name || f.mod_id}</h2>
+                            <h2 className="font-display font-semibold text-[14.5px] line-clamp-1">{f.name || f.mod_id}</h2>
                             <div className="flex items-center gap-1.5 flex-wrap mt-1">
                               <Badge variant="secondary" className="font-mono">
                                 {f.mod_id}
@@ -893,7 +893,7 @@ export function ClusterModsPage() {
                           </div>
                         </div>
                         {canOperate && (
-                          <div className="pt-2 border-t border-border flex items-center justify-end gap-1.5">
+                          <div className="pt-2.5 border-t border-dashed border-[var(--border-strong)] flex items-center justify-end gap-1.5">
                             <FavoriteToggle
                               active
                               label={t('mods.unfavorite')}
@@ -945,12 +945,12 @@ export function ClusterModsPage() {
           </form>
 
           {searchData?.is_mock && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-600/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-500/30 dark:text-amber-300">
-              <span>{t('mods.mockCatalogHint')}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-[1.5px] border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)] px-4 py-2.5 text-xs text-[var(--shelf-butter-ink)]">
+              <span className="font-medium">{t('mods.mockCatalogHint')}</span>
               {isAdmin && (
                 <Link
                   to="/settings"
-                  className="font-medium underline underline-offset-4 hover:opacity-80 shrink-0"
+                  className="font-semibold underline underline-offset-4 hover:opacity-80 shrink-0"
                 >
                   {t('mods.configureApiKey')}
                 </Link>
@@ -959,7 +959,7 @@ export function ClusterModsPage() {
           )}
 
           {searchErr && (
-            <div className="rounded-lg border border-red-600/35 bg-red-600/10 px-4 py-3 text-xs text-red-800 dark:border-red-500/35 dark:text-red-300">
+            <div className="rounded-2xl border-[1.5px] border-[var(--shelf-blush-border)] bg-[var(--shelf-blush)] px-4 py-3 text-xs text-[var(--shelf-blush-ink)]">
               {(searchErr as Error).message}
             </div>
           )}
@@ -1005,7 +1005,7 @@ export function ClusterModsPage() {
                           <div className="flex items-start gap-3">
                             <ModThumbnail src={item.preview_url} alt={item.title} />
                             <div className="min-w-0">
-                              <h2 className="font-semibold text-sm line-clamp-1">{item.title}</h2>
+                              <h2 className="font-display font-semibold text-[14.5px] line-clamp-1">{item.title}</h2>
                               <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground tabular-nums">
                                 <span>ID: {item.workshop_id}</span>
                                 {item.subscriptions > 0 && (
@@ -1017,7 +1017,7 @@ export function ClusterModsPage() {
                           <p className="text-xs text-muted-foreground line-clamp-3">{item.description}</p>
                           {item.is_client_only && <Badge variant="warning">{t('mods.clientOnlyWarn')}</Badge>}
                         </div>
-                        <div className="pt-2 border-t border-border flex items-center justify-end gap-1.5">
+                        <div className="pt-2.5 border-t border-dashed border-[var(--border-strong)] flex items-center justify-end gap-1.5">
                           {canOperate && (
                             <FavoriteToggle
                               active={favoriteIds.has(item.mod_id)}
@@ -1063,7 +1063,7 @@ export function ClusterModsPage() {
                 <CardDescription>{t('mods.uploadDesc')}</CardDescription>
               </CardHeader>
               <CardContent>
-                <label className="inline-flex items-center gap-2 rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--surface-elevated)] px-4 py-2 text-[13px] font-medium text-foreground hover:bg-[var(--surface-hover)] focus-within:ring-2 focus-within:ring-ring cursor-pointer pressable">
+                <label className="inline-flex items-center gap-2 rounded-2xl border-[1.5px] border-dashed border-[var(--border-strong)] bg-[var(--surface-elevated)]/65 px-4 py-2.5 text-[13px] font-semibold text-foreground hover:border-primary hover:bg-[var(--shelf-lilac)]/40 focus-within:ring-2 focus-within:ring-ring cursor-pointer pressable transition-colors">
                   <Upload className="h-4 w-4" />
                   <span>{uploadLocalMut.isPending ? t('common.loading') : t('mods.uploadBtn')}</span>
                   <input
@@ -1126,7 +1126,7 @@ export function ClusterModsPage() {
                               variant="ghost"
                               aria-label={`${t('common.delete')} ${m.name}`}
                               title={t('common.delete')}
-                              className="text-red-700 hover:bg-red-600/12 dark:text-red-400 dark:hover:bg-red-500/12"
+                              className="text-[var(--shelf-blush-ribbon)] hover:bg-[var(--shelf-blush)] hover:text-[var(--shelf-blush-ink)]"
                               onClick={() => setDeleteLocalTarget(m)}
                             >
                               <Trash2 className="h-4 w-4" />
@@ -1176,9 +1176,9 @@ export function ClusterModsPage() {
             {saveRawMut.error && (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-lg border border-red-600/35 bg-red-600/10 px-3.5 py-2.5 text-xs text-red-900 dark:border-red-500/35 dark:text-red-200"
+                className="flex items-start gap-2 rounded-2xl border-[1.5px] border-[var(--shelf-blush-border)] bg-[var(--shelf-blush)] px-3.5 py-2.5 text-xs text-[var(--shelf-blush-ink)]"
               >
-                <AlertTriangle className="h-4 w-4 text-red-700 dark:text-red-400 shrink-0 mt-0.5" />
+                <AlertTriangle className="h-4 w-4 text-[var(--shelf-blush-ribbon)] shrink-0 mt-0.5" />
                 <span className="break-words">{saveRawMut.error.message}</span>
               </div>
             )}
@@ -1188,7 +1188,7 @@ export function ClusterModsPage() {
               value={rawLua}
               onChange={(e) => setRawLua(e.target.value)}
               spellCheck={false}
-              className="w-full h-[460px] rounded-xl border border-[var(--surface-terminal-border)] bg-[var(--surface-terminal)] p-4 font-mono text-xs leading-relaxed text-slate-200 focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full h-[460px] rounded-2xl border-[1.5px] border-[var(--surface-terminal-border)] bg-[var(--surface-terminal)] p-4 font-mono text-xs leading-relaxed text-[#ececf6] focus:outline-none focus:ring-2 focus:ring-ring"
             />
           </CardContent>
         </Card>
@@ -1265,7 +1265,7 @@ export function ClusterModsPage() {
                 return (
                   <div
                     key={`${opt.name}-${optIdx}`}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-border bg-secondary/25 p-3"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-2xl border-[1.5px] border-border bg-[var(--surface-elevated)]/50 p-3.5"
                   >
                     <div className="min-w-0">
                       <Label htmlFor={selectId} className="text-sm">
