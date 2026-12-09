@@ -1282,3 +1282,95 @@ func TestStartClusterStaggersCavesUntilMasterReady(t *testing.T) {
 		t.Fatal("expected direct StartShard(caves) to launch immediately without waiting for master")
 	}
 }
+
+func TestCavesIdleSleepAndChatWake(t *testing.T) {
+	tmp := t.TempDir()
+	store, err := db.Open(filepath.Join(tmp, "walrus.db"))
+	if err != nil {
+		t.Fatalf("open db: %v", err)
+	}
+	defer store.Close()
+
+	fs := dst.NewFS(filepath.Join(tmp, "clusters"))
+	drv := runtime.NewMockDriver(tmp, fs)
+	defer drv.ShutdownAll(context.Background())
+	clusterSvc := NewClusterService(store, fs, drv)
+	clusterSvc.staggerPollInterval = 20 * time.Millisecond
+
+	if _, err := clusterSvc.CreateCluster(CreateClusterRequest{
+		ClusterID:    "sleepy_world",
+		ClusterName:  "Sleepy World",
+		GameMode:     "endless",
+		CavesEnabled: true,
+	}); err != nil {
+		t.Fatalf("create cluster: %v", err)
+	}
+
+	idleSleep := true
+	idleMin := 10
+	detail, err := clusterSvc.UpdateClusterConfig("sleepy_world", UpdateClusterConfigRequest{
+		CavesIdleSleep:   &idleSleep,
+		CavesIdleMinutes: &idleMin,
+	})
+	if err != nil {
+		t.Fatalf("update cluster config: %v", err)
+	}
+	if !detail.Meta.CavesIdleSleep || detail.Meta.CavesIdleMinutes != 10 {
+		t.Fatalf("expected caves_idle_sleep=true and 10 min, got %+v", detail.Meta)
+	}
+
+	ctx := context.Background()
+
+	// 1. StartCluster launches Master only and leaves Caves stopped when CavesIdleSleep is enabled.
+	if err := clusterSvc.StartCluster(ctx, "sleepy_world"); err != nil {
+		t.Fatalf("start cluster: %v", err)
+	}
+	deadline := time.Now().Add(4 * time.Second)
+	for time.Now().Before(deadline) && drv.GetShardStatus("sleepy_world", "master").State != runtime.StateRunning {
+		time.Sleep(25 * time.Millisecond)
+	}
+	if st := drv.GetShardStatus("sleepy_world", "master"); st.State != runtime.StateRunning {
+		t.Fatalf("expected master StateRunning, got %+v", st)
+	}
+	if st := drv.GetShardStatus("sleepy_world", "caves"); st.State != runtime.StateStopped {
+		t.Fatalf("expected caves to stay StateStopped when caves_idle_sleep=true, got %+v", st)
+	}
+
+	// 2. In-game chat command "#开洞" on Master wakes Caves automatically.
+	drv.EmitMockChat("sleepy_world", "master", runtime.ChatMessage{
+		Kind:    "say",
+		Sender:  "Wilson",
+		Message: "#开洞",
+	})
+	deadline = time.Now().Add(4 * time.Second)
+	for time.Now().Before(deadline) && drv.GetShardStatus("sleepy_world", "caves").State != runtime.StateRunning {
+		time.Sleep(25 * time.Millisecond)
+	}
+	if st := drv.GetShardStatus("sleepy_world", "caves"); st.State != runtime.StateRunning {
+		t.Fatalf("expected caves StateRunning after #开洞 chat wake, got %+v", st)
+	}
+
+	// 3. While players are inside Caves, idle check and #关洞 must NOT stop Caves.
+	drv.SetMockCavesActivity("sleepy_world", 1, time.Now().UTC().Add(-30*time.Minute))
+	clusterSvc.checkIdleCavesOnce(ctx)
+	drv.EmitMockChat("sleepy_world", "master", runtime.ChatMessage{
+		Kind:    "say",
+		Sender:  "Wilson",
+		Message: "#关洞",
+	})
+	time.Sleep(100 * time.Millisecond)
+	if st := drv.GetShardStatus("sleepy_world", "caves"); st.State != runtime.StateRunning {
+		t.Fatalf("caves must not sleep while players are inside, got %+v", st)
+	}
+
+	// 4. Once Caves has 0 players past the idle threshold, checkIdleCavesOnce stops Caves cleanly.
+	drv.SetMockCavesActivity("sleepy_world", 0, time.Now().UTC().Add(-15*time.Minute))
+	clusterSvc.checkIdleCavesOnce(ctx)
+	deadline = time.Now().Add(4 * time.Second)
+	for time.Now().Before(deadline) && drv.GetShardStatus("sleepy_world", "caves").State != runtime.StateStopped {
+		time.Sleep(25 * time.Millisecond)
+	}
+	if st := drv.GetShardStatus("sleepy_world", "caves"); st.State != runtime.StateStopped {
+		t.Fatalf("expected caves to auto-sleep into StateStopped, got %+v", st)
+	}
+}

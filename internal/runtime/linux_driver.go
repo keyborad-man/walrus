@@ -45,14 +45,17 @@ type managedProc struct {
 type LinuxDriver struct {
 	dataDir      string
 	dstServerDir string
+	memOptLibDir string
 	fs           *dst.FS
 	logs         *LogBus
 
 	mu         sync.RWMutex
 	procs      map[string]*managedProc
 	worlds     map[string]WorldRuntimeInfo
+	cavesAct   map[string]CavesActivity
 	playerHook PlayerSeenHook
 	eventHook  EventHook
+	chatHook   ChatHook
 }
 
 func NewLinuxDriver(dataDir, dstServerDir string, fs *dst.FS) *LinuxDriver {
@@ -63,6 +66,7 @@ func NewLinuxDriver(dataDir, dstServerDir string, fs *dst.FS) *LinuxDriver {
 		logs:         NewLogBus(),
 		procs:        make(map[string]*managedProc),
 		worlds:       make(map[string]WorldRuntimeInfo),
+		cavesAct:     make(map[string]CavesActivity),
 	}
 }
 
@@ -77,6 +81,12 @@ func (d *LinuxDriver) SetPlayerSeenHook(hook PlayerSeenHook) {
 func (d *LinuxDriver) SetEventHook(hook EventHook) {
 	d.mu.Lock()
 	d.eventHook = hook
+	d.mu.Unlock()
+}
+
+func (d *LinuxDriver) SetChatHook(hook ChatHook) {
+	d.mu.Lock()
+	d.chatHook = hook
 	d.mu.Unlock()
 }
 
@@ -217,6 +227,8 @@ func (d *LinuxDriver) prepareAndSpawn(prepCtx context.Context, prepCancel contex
 
 	cmd := exec.Command(binPath, d.buildShardArgs(mp.clusterID, shardTitle)...)
 	cmd.Dir = binDir
+	var memSummary string
+	cmd.Env, memSummary = buildShardMemoryEnv(os.Environ(), binPath, d.memOptLibDir)
 
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
@@ -266,13 +278,15 @@ func (d *LinuxDriver) prepareAndSpawn(prepCtx context.Context, prepCancel contex
 	pid := mp.pid
 	d.mu.Unlock()
 
-	d.logs.Publish(mp.clusterID, mp.shard, "system", fmt.Sprintf("[walrus] Launched %s shard (PID %d)", shardTitle, pid))
+	d.logs.Publish(mp.clusterID, mp.shard, "system", fmt.Sprintf("[walrus] Launched %s shard (PID %d, %s)", shardTitle, pid, memSummary))
 
 	go d.streamOutput(mp, stdout, false)
 	go d.streamOutput(mp, stderr, true)
 	go d.waitLoop(mp)
 	if mp.shard == "master" {
 		go d.probeLoop(mp)
+	} else if mp.shard == "caves" {
+		go d.cavesProbeLoop(mp)
 	}
 }
 
@@ -303,6 +317,8 @@ func (d *LinuxDriver) spawn(clusterID, shard string, opts StartOptions, restartC
 
 	cmd := exec.Command(binPath, d.buildShardArgs(clusterID, shardTitle)...)
 	cmd.Dir = binDir
+	var memSummary string
+	cmd.Env, memSummary = buildShardMemoryEnv(os.Environ(), binPath, d.memOptLibDir)
 
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
@@ -340,13 +356,15 @@ func (d *LinuxDriver) spawn(clusterID, shard string, opts StartOptions, restartC
 	d.procs[d.key(clusterID, shard)] = mp
 	d.mu.Unlock()
 
-	d.logs.Publish(clusterID, shard, "system", fmt.Sprintf("[walrus] Launched %s shard (PID %d)", shardTitle, mp.pid))
+	d.logs.Publish(clusterID, shard, "system", fmt.Sprintf("[walrus] Launched %s shard (PID %d, %s)", shardTitle, mp.pid, memSummary))
 
 	go d.streamOutput(mp, stdout, false)
 	go d.streamOutput(mp, stderr, true)
 	go d.waitLoop(mp)
 	if shard == "master" {
 		go d.probeLoop(mp)
+	} else if shard == "caves" {
+		go d.cavesProbeLoop(mp)
 	}
 
 	return nil
@@ -385,6 +403,52 @@ func (d *LinuxDriver) TriggerProbe(clusterID string) error {
 	return d.SendCommand(clusterID, "master", SilentProbeLua)
 }
 
+func (d *LinuxDriver) cavesProbeLoop(mp *managedProc) {
+	ticker := time.NewTicker(30 * time.Second)
+	defer ticker.Stop()
+
+	select {
+	case <-mp.doneCh:
+		return
+	case <-time.After(8 * time.Second):
+	}
+	d.triggerCavesProbe(mp.clusterID)
+
+	for {
+		select {
+		case <-mp.doneCh:
+			return
+		case <-ticker.C:
+			d.triggerCavesProbe(mp.clusterID)
+		}
+	}
+}
+
+func (d *LinuxDriver) triggerCavesProbe(clusterID string) {
+	d.mu.RLock()
+	mp, ok := d.procs[d.key(clusterID, "caves")]
+	running := ok && mp.state == StateRunning && mp.stdin != nil
+	d.mu.RUnlock()
+	if !running {
+		return
+	}
+	_ = d.SendCommand(clusterID, "caves", SilentCavesProbeLua)
+}
+
+func (d *LinuxDriver) recordCavesPlayerCount(clusterID string, count int) {
+	now := time.Now().UTC()
+	d.mu.Lock()
+	act := d.cavesAct[clusterID]
+	act.Running = true
+	act.PlayerCount = count
+	act.HasPlayerSample = true
+	if count > 0 || act.LastActiveAt.IsZero() {
+		act.LastActiveAt = now
+	}
+	d.cavesAct[clusterID] = act
+	d.mu.Unlock()
+}
+
 func (d *LinuxDriver) streamOutput(mp *managedProc, r io.Reader, isErr bool) {
 	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 0, 64*1024), 512*1024)
@@ -402,14 +466,27 @@ func (d *LinuxDriver) streamOutput(mp *managedProc, r io.Reader, isErr bool) {
 			}
 			continue
 		}
+		if count, ok := ParseCavesProbeLine(line); ok {
+			d.recordCavesPlayerCount(mp.clusterID, count)
+			continue
+		}
 		if chatMsg, ok := ParseChatLine(line); ok {
-			if chatMsg.KUID != "" && chatMsg.Sender != "" {
-				d.mu.RLock()
-				hook := d.playerHook
-				d.mu.RUnlock()
-				if hook != nil {
-					hook(chatMsg.KUID, chatMsg.Sender, mp.clusterID)
-				}
+			d.mu.RLock()
+			hook := d.playerHook
+			chatHook := d.chatHook
+			d.mu.RUnlock()
+			if chatMsg.KUID != "" && chatMsg.Sender != "" && hook != nil {
+				hook(chatMsg.KUID, chatMsg.Sender, mp.clusterID)
+			}
+			if mp.shard == "caves" && (chatMsg.Kind == "join" || chatMsg.Kind == "leave") {
+				d.mu.Lock()
+				act := d.cavesAct[mp.clusterID]
+				act.LastActiveAt = time.Now().UTC()
+				d.cavesAct[mp.clusterID] = act
+				d.mu.Unlock()
+			}
+			if chatHook != nil {
+				go chatHook(mp.clusterID, mp.shard, chatMsg)
 			}
 			if chatMsg.Kind == "join" {
 				d.emitEvent("player.join", "Player Joined", chatMsg.Sender+" joined the world", mp.clusterID)
@@ -426,6 +503,12 @@ func (d *LinuxDriver) streamOutput(mp *managedProc, r io.Reader, isErr bool) {
 			d.mu.Lock()
 			if mp.state == StateStarting {
 				mp.state = StateRunning
+				if mp.shard == "caves" {
+					d.cavesAct[mp.clusterID] = CavesActivity{
+						Running:      true,
+						LastActiveAt: time.Now().UTC(),
+					}
+				}
 			}
 			d.mu.Unlock()
 		} else {
@@ -514,6 +597,9 @@ func (d *LinuxDriver) waitLoop(mp *managedProc) {
 	close(mp.doneCh)
 
 	d.mu.Lock()
+	if mp.shard == "caves" {
+		delete(d.cavesAct, mp.clusterID)
+	}
 	requested := mp.stopRequested
 	if requested {
 		mp.state = StateStopped
@@ -664,7 +750,7 @@ func (d *LinuxDriver) SendCommand(clusterID, shard, command string) error {
 	stdin := mp.stdin
 	d.mu.RUnlock()
 
-	if !strings.Contains(command, ProbePrefix) {
+	if !strings.Contains(command, ProbePrefix) && !strings.Contains(command, CavesProbePrefix) {
 		d.logs.Publish(clusterID, shard, "system", "[Console Input] > "+command)
 	}
 	_, err := io.WriteString(stdin, command+"\n")
@@ -705,7 +791,9 @@ func (d *LinuxDriver) GetShardStatus(clusterID, shard string) ShardStatus {
 			if cpuPct, err := p.CPUPercent(); err == nil {
 				st.CPUPercent = round1(cpuPct)
 			}
-			if memInfo, err := p.MemoryInfo(); err == nil && memInfo != nil {
+			if pssMB, ok := readProcessPSSMB(pid); ok {
+				st.MemoryMB = pssMB
+			} else if memInfo, err := p.MemoryInfo(); err == nil && memInfo != nil {
 				st.MemoryMB = round1(float64(memInfo.RSS) / (1024 * 1024))
 			}
 		}
@@ -735,6 +823,21 @@ func (d *LinuxDriver) GetWorldInfo(clusterID string) WorldRuntimeInfo {
 		Phase:         "unknown",
 		OnlinePlayers: []OnlinePlayer{},
 	}
+}
+
+func (d *LinuxDriver) GetCavesActivity(clusterID string) CavesActivity {
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	mp := d.procs[d.key(clusterID, "caves")]
+	if mp == nil || mp.state != StateRunning {
+		return CavesActivity{}
+	}
+	act := d.cavesAct[clusterID]
+	act.Running = true
+	if act.LastActiveAt.IsZero() {
+		act.LastActiveAt = mp.startedAt
+	}
+	return act
 }
 
 func (d *LinuxDriver) ReadRecentChat(clusterID string, limit int) ([]ChatMessage, error) {

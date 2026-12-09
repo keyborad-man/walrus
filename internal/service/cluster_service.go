@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"walrus/internal/apperr"
@@ -16,21 +18,23 @@ import (
 )
 
 type ClusterSummary struct {
-	ClusterID       string                   `json:"cluster_id"`
-	ClusterName     string                   `json:"cluster_name"`
-	Description     string                   `json:"description"`
-	ClusterPassword string                   `json:"cluster_password,omitempty"`
-	GameMode        string                   `json:"game_mode"`
-	MaxPlayers      int                      `json:"max_players"`
-	CavesEnabled    bool                     `json:"caves_enabled"`
-	AutoRestart     bool                     `json:"auto_restart"`
-	MasterPort      int                      `json:"master_port"`
-	CavesPort       int                      `json:"caves_port,omitempty"`
-	MasterStatus    runtime.ShardStatus      `json:"master_status"`
-	CavesStatus     *runtime.ShardStatus     `json:"caves_status,omitempty"`
-	WorldInfo       runtime.WorldRuntimeInfo `json:"world_info"`
-	EffectiveRole   db.Role                  `json:"effective_role"`
-	HasToken        bool                     `json:"has_token"`
+	ClusterID        string                   `json:"cluster_id"`
+	ClusterName      string                   `json:"cluster_name"`
+	Description      string                   `json:"description"`
+	ClusterPassword  string                   `json:"cluster_password,omitempty"`
+	GameMode         string                   `json:"game_mode"`
+	MaxPlayers       int                      `json:"max_players"`
+	CavesEnabled     bool                     `json:"caves_enabled"`
+	CavesIdleSleep   bool                     `json:"caves_idle_sleep"`
+	CavesIdleMinutes int                      `json:"caves_idle_minutes"`
+	AutoRestart      bool                     `json:"auto_restart"`
+	MasterPort       int                      `json:"master_port"`
+	CavesPort        int                      `json:"caves_port,omitempty"`
+	MasterStatus     runtime.ShardStatus      `json:"master_status"`
+	CavesStatus      *runtime.ShardStatus     `json:"caves_status,omitempty"`
+	WorldInfo        runtime.WorldRuntimeInfo `json:"world_info"`
+	EffectiveRole    db.Role                  `json:"effective_role"`
+	HasToken         bool                     `json:"has_token"`
 }
 
 type ClusterDetail struct {
@@ -69,37 +73,59 @@ type CreateClusterRequest struct {
 }
 
 type UpdateClusterConfigRequest struct {
-	ClusterINI      *dst.ClusterINI `json:"cluster_ini"`
-	MasterServerINI *dst.ServerINI  `json:"master_server_ini"`
-	CavesServerINI  *dst.ServerINI  `json:"caves_server_ini"`
-	CavesEnabled    *bool           `json:"caves_enabled"`
-	AutoRestart     *bool           `json:"auto_restart"`
-	ModSyncEnabled  *bool           `json:"mod_sync_enabled"`
-	ClusterToken    *string         `json:"cluster_token"` // nil = keep unchanged; "" = clear to fall back to default
+	ClusterINI       *dst.ClusterINI `json:"cluster_ini"`
+	MasterServerINI  *dst.ServerINI  `json:"master_server_ini"`
+	CavesServerINI   *dst.ServerINI  `json:"caves_server_ini"`
+	CavesEnabled     *bool           `json:"caves_enabled"`
+	CavesIdleSleep   *bool           `json:"caves_idle_sleep"`
+	CavesIdleMinutes *int            `json:"caves_idle_minutes"`
+	AutoRestart      *bool           `json:"auto_restart"`
+	ModSyncEnabled   *bool           `json:"mod_sync_enabled"`
+	ClusterToken     *string         `json:"cluster_token"` // nil = keep unchanged; "" = clear to fall back to default
 }
 
 const (
-	defaultStaggerPollInterval = 250 * time.Millisecond
-	defaultStaggerWaitTimeout  = 8 * time.Minute
+	defaultStaggerPollInterval    = 250 * time.Millisecond
+	defaultStaggerWaitTimeout     = 8 * time.Minute
+	defaultCavesIdleMinutes       = 15
+	minCavesIdleMinutes           = 5
+	maxCavesIdleMinutes           = 180
+	defaultCavesIdleCheckInterval = 30 * time.Second
 )
 
 type ClusterService struct {
-	store               *db.Store
-	fs                  *dst.FS
-	driver              runtime.Driver
-	modSvc              *ModService
-	staggerPollInterval time.Duration
-	staggerWaitTimeout  time.Duration
+	store                  *db.Store
+	fs                     *dst.FS
+	driver                 runtime.Driver
+	modSvc                 *ModService
+	staggerPollInterval    time.Duration
+	staggerWaitTimeout     time.Duration
+	cavesIdleCheckInterval time.Duration
+
+	monitorMu     sync.Mutex
+	monitorCancel context.CancelFunc
+	monitorDone   chan struct{}
+
+	cavesOpsMu    sync.Mutex
+	cavesSleeping map[string]bool
+	cavesWaking   map[string]bool
 }
 
 func NewClusterService(store *db.Store, fs *dst.FS, driver runtime.Driver) *ClusterService {
-	return &ClusterService{
-		store:               store,
-		fs:                  fs,
-		driver:              driver,
-		staggerPollInterval: defaultStaggerPollInterval,
-		staggerWaitTimeout:  defaultStaggerWaitTimeout,
+	svc := &ClusterService{
+		store:                  store,
+		fs:                     fs,
+		driver:                 driver,
+		staggerPollInterval:    defaultStaggerPollInterval,
+		staggerWaitTimeout:     defaultStaggerWaitTimeout,
+		cavesIdleCheckInterval: defaultCavesIdleCheckInterval,
+		cavesSleeping:          make(map[string]bool),
+		cavesWaking:            make(map[string]bool),
 	}
+	if driver != nil {
+		driver.SetChatHook(svc.handleChatMessage)
+	}
+	return svc
 }
 
 func (s *ClusterService) SetModService(modSvc *ModService) {
@@ -135,9 +161,13 @@ func (s *ClusterService) ListClusters(u *db.User) ([]ClusterSummary, error) {
 
 		meta, hasMeta := metas[id]
 		cavesEnabled := s.fs.HasCavesDir(id)
+		cavesIdleSleep := false
+		cavesIdleMinutes := defaultCavesIdleMinutes
 		autoRestart := true
 		if hasMeta {
 			cavesEnabled = meta.CavesEnabled
+			cavesIdleSleep = meta.CavesIdleSleep
+			cavesIdleMinutes = clampCavesIdleMinutes(meta.CavesIdleMinutes)
 			autoRestart = meta.AutoRestart
 		}
 
@@ -154,21 +184,23 @@ func (s *ClusterService) ListClusters(u *db.User) ([]ClusterSummary, error) {
 
 		tok, _ := s.fs.ReadClusterToken(id)
 		summary := ClusterSummary{
-			ClusterID:       id,
-			ClusterName:     ci.ClusterName,
-			Description:     ci.ClusterDescription,
-			ClusterPassword: ci.ClusterPassword,
-			GameMode:        ci.GameMode,
-			MaxPlayers:      ci.MaxPlayers,
-			CavesEnabled:    cavesEnabled,
-			AutoRestart:     autoRestart,
-			MasterPort:      masterPort,
-			CavesPort:       cavesPort,
-			MasterStatus:    masterSt,
-			CavesStatus:     cavesSt,
-			WorldInfo:       s.driver.GetWorldInfo(id),
-			EffectiveRole:   effRole,
-			HasToken:        tok != "" || hasGlobalToken,
+			ClusterID:        id,
+			ClusterName:      ci.ClusterName,
+			Description:      ci.ClusterDescription,
+			ClusterPassword:  ci.ClusterPassword,
+			GameMode:         ci.GameMode,
+			MaxPlayers:       ci.MaxPlayers,
+			CavesEnabled:     cavesEnabled,
+			CavesIdleSleep:   cavesIdleSleep,
+			CavesIdleMinutes: cavesIdleMinutes,
+			AutoRestart:      autoRestart,
+			MasterPort:       masterPort,
+			CavesPort:        cavesPort,
+			MasterStatus:     masterSt,
+			CavesStatus:      cavesSt,
+			WorldInfo:        s.driver.GetWorldInfo(id),
+			EffectiveRole:    effRole,
+			HasToken:         tok != "" || hasGlobalToken,
 		}
 		out = append(out, summary)
 	}
@@ -473,6 +505,14 @@ func (s *ClusterService) UpdateClusterConfig(clusterID string, req UpdateCluster
 	meta.DisplayName = ci.ClusterName
 	meta.Description = ci.ClusterDescription
 	meta.CavesEnabled = cavesEnabled
+	if req.CavesIdleSleep != nil {
+		meta.CavesIdleSleep = *req.CavesIdleSleep
+	}
+	if req.CavesIdleMinutes != nil {
+		meta.CavesIdleMinutes = clampCavesIdleMinutes(*req.CavesIdleMinutes)
+	} else {
+		meta.CavesIdleMinutes = clampCavesIdleMinutes(meta.CavesIdleMinutes)
+	}
 	if req.AutoRestart != nil {
 		meta.AutoRestart = *req.AutoRestart
 	}
@@ -774,7 +814,9 @@ func (s *ClusterService) StartCluster(ctx context.Context, clusterID string) err
 	if err := s.startShard(ctx, clusterID, "master", false); err != nil {
 		return err
 	}
-	if detail.Meta.CavesEnabled {
+	// When Caves idle sleep is enabled, leave Caves stopped on cluster boot to save RAM
+	// until a player wakes it via the panel or in-game chat (#开洞 / #caves).
+	if detail.Meta.CavesEnabled && !detail.Meta.CavesIdleSleep {
 		_ = s.startShard(ctx, clusterID, "caves", true)
 	}
 	return nil
@@ -817,4 +859,248 @@ func (s *ClusterService) DeleteCluster(ctx context.Context, clusterID string) er
 		return err
 	}
 	return s.store.DeleteClusterMeta(clusterID)
+}
+
+func clampCavesIdleMinutes(m int) int {
+	if m <= 0 {
+		return defaultCavesIdleMinutes
+	}
+	if m < minCavesIdleMinutes {
+		return minCavesIdleMinutes
+	}
+	if m > maxCavesIdleMinutes {
+		return maxCavesIdleMinutes
+	}
+	return m
+}
+
+// StartBackgroundMonitors starts periodic background checks (such as Caves idle auto-sleep).
+func (s *ClusterService) StartBackgroundMonitors() {
+	s.monitorMu.Lock()
+	defer s.monitorMu.Unlock()
+	if s.monitorCancel != nil {
+		return
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	s.monitorCancel = cancel
+	s.monitorDone = done
+
+	interval := s.cavesIdleCheckInterval
+	if interval <= 0 {
+		interval = defaultCavesIdleCheckInterval
+	}
+	go func() {
+		defer close(done)
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				s.checkIdleCavesOnce(ctx)
+			}
+		}
+	}()
+}
+
+// StopBackgroundMonitors gracefully stops background cluster monitors.
+func (s *ClusterService) StopBackgroundMonitors() {
+	s.monitorMu.Lock()
+	cancel := s.monitorCancel
+	done := s.monitorDone
+	s.monitorCancel = nil
+	s.monitorDone = nil
+	s.monitorMu.Unlock()
+
+	if cancel != nil {
+		cancel()
+	}
+	if done != nil {
+		<-done
+	}
+}
+
+func (s *ClusterService) checkIdleCavesOnce(ctx context.Context) {
+	metas, err := s.store.ListClustersMeta()
+	if err != nil {
+		return
+	}
+	now := time.Now().UTC()
+	for _, meta := range metas {
+		if !meta.CavesEnabled || !meta.CavesIdleSleep {
+			continue
+		}
+		act := s.driver.GetCavesActivity(meta.ClusterID)
+		if !act.Running || !act.HasPlayerSample || act.PlayerCount > 0 {
+			continue
+		}
+		idleMin := clampCavesIdleMinutes(meta.CavesIdleMinutes)
+		if now.Sub(act.LastActiveAt) < time.Duration(idleMin)*time.Minute {
+			continue
+		}
+		s.sleepCavesShard(ctx, meta.ClusterID, idleMin)
+	}
+}
+
+func (s *ClusterService) sleepCavesShard(ctx context.Context, clusterID string, idleMinutes int) {
+	s.cavesOpsMu.Lock()
+	if s.cavesSleeping[clusterID] {
+		s.cavesOpsMu.Unlock()
+		return
+	}
+	s.cavesSleeping[clusterID] = true
+	s.cavesOpsMu.Unlock()
+
+	go func() {
+		defer func() {
+			s.cavesOpsMu.Lock()
+			delete(s.cavesSleeping, clusterID)
+			s.cavesOpsMu.Unlock()
+		}()
+		msg := fmt.Sprintf("洞穴已无人超过 %d 分钟，已自动存档休眠以节省内存（公屏发送 #开洞 可随时唤醒）", idleMinutes)
+		s.announceOnMaster(clusterID, msg)
+		stopCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+		defer cancel()
+		if err := s.driver.StopShard(stopCtx, clusterID, "caves"); err != nil {
+			slog.Warn("caves idle auto-sleep failed", "cluster_id", clusterID, "err", err)
+		} else {
+			slog.Info("caves shard entered idle sleep", "cluster_id", clusterID, "idle_minutes", idleMinutes)
+		}
+	}()
+}
+
+func (s *ClusterService) announceOnMaster(clusterID, message string) {
+	if st := s.driver.GetShardStatus(clusterID, "master"); st.State != runtime.StateRunning {
+		return
+	}
+	_ = s.driver.SendCommand(clusterID, "master", "c_announce("+lua.QuoteString(message)+")")
+}
+
+func isCavesWakeCommand(text string) bool {
+	switch strings.ToLower(strings.TrimSpace(text)) {
+	case "#开洞", "#洞穴", "#开启洞穴", "#唤醒洞穴", "#caves", "#cave", "!caves", "!cave":
+		return true
+	default:
+		return false
+	}
+}
+
+func isCavesSleepCommand(text string) bool {
+	switch strings.ToLower(strings.TrimSpace(text)) {
+	case "#关洞", "#休眠洞穴", "#sleepcaves", "!sleepcaves":
+		return true
+	default:
+		return false
+	}
+}
+
+func (s *ClusterService) handleChatMessage(clusterID, shard string, msg runtime.ChatMessage) {
+	if shard != "master" || msg.Kind != "say" {
+		return
+	}
+	if isCavesWakeCommand(msg.Message) {
+		s.handleChatWakeCaves(clusterID)
+		return
+	}
+	if isCavesSleepCommand(msg.Message) {
+		s.handleChatSleepCaves(clusterID)
+	}
+}
+
+func (s *ClusterService) handleChatWakeCaves(clusterID string) {
+	meta, err := s.store.GetClusterMeta(clusterID)
+	if err != nil || !meta.CavesEnabled {
+		return
+	}
+	st := s.driver.GetShardStatus(clusterID, "caves")
+	switch st.State {
+	case runtime.StateRunning:
+		s.announceOnMaster(clusterID, "洞穴已在线，可以直接跳洞进入。")
+		return
+	case runtime.StateStarting:
+		s.announceOnMaster(clusterID, "洞穴正在启动中，请稍候…")
+		return
+	case runtime.StateStopping:
+		s.announceOnMaster(clusterID, "洞穴正在保存休眠，请数秒后再试。")
+		return
+	}
+
+	s.cavesOpsMu.Lock()
+	if s.cavesWaking[clusterID] {
+		s.cavesOpsMu.Unlock()
+		s.announceOnMaster(clusterID, "洞穴正在启动中，请稍候…")
+		return
+	}
+	s.cavesWaking[clusterID] = true
+	s.cavesOpsMu.Unlock()
+
+	s.announceOnMaster(clusterID, "收到唤醒指令，正在启动洞穴分片（约 30–60 秒），就绪后将全服通知…")
+	if err := s.StartShard(context.Background(), clusterID, "caves"); err != nil {
+		s.cavesOpsMu.Lock()
+		delete(s.cavesWaking, clusterID)
+		s.cavesOpsMu.Unlock()
+		s.announceOnMaster(clusterID, "洞穴唤醒失败，请管理员查看面板日志。")
+		return
+	}
+
+	go s.waitAndAnnounceCavesReady(clusterID)
+}
+
+func (s *ClusterService) waitAndAnnounceCavesReady(clusterID string) {
+	defer func() {
+		s.cavesOpsMu.Lock()
+		delete(s.cavesWaking, clusterID)
+		s.cavesOpsMu.Unlock()
+	}()
+	poll := s.staggerPollInterval
+	if poll <= 0 {
+		poll = defaultStaggerPollInterval
+	}
+	timeout := s.staggerWaitTimeout
+	if timeout <= 0 {
+		timeout = defaultStaggerWaitTimeout
+	}
+	ticker := time.NewTicker(poll)
+	defer ticker.Stop()
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+
+	for {
+		select {
+		case <-timer.C:
+			return
+		case <-ticker.C:
+			st := s.driver.GetShardStatus(clusterID, "caves")
+			if st.State == runtime.StateRunning {
+				s.announceOnMaster(clusterID, "洞穴已就绪，现在可以跳洞进入！")
+				return
+			}
+			if st.State == runtime.StateStopped || st.State == runtime.StateCrashed {
+				s.announceOnMaster(clusterID, "洞穴启动失败或已中止，请查看面板日志。")
+				return
+			}
+		}
+	}
+}
+
+func (s *ClusterService) handleChatSleepCaves(clusterID string) {
+	meta, err := s.store.GetClusterMeta(clusterID)
+	if err != nil || !meta.CavesEnabled || !meta.CavesIdleSleep {
+		return
+	}
+	act := s.driver.GetCavesActivity(clusterID)
+	if !act.Running {
+		s.announceOnMaster(clusterID, "洞穴当前已处于休眠状态。")
+		return
+	}
+	if !act.HasPlayerSample || act.PlayerCount > 0 {
+		s.announceOnMaster(clusterID, "洞穴内仍有玩家（或在线状态尚未同步），暂不能休眠。")
+		return
+	}
+	s.announceOnMaster(clusterID, "正在存档并休眠洞穴分片以释放内存（发送 #开洞 可随时唤醒）…")
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	_ = s.driver.StopShard(ctx, clusterID, "caves")
 }

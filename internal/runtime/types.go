@@ -66,6 +66,15 @@ type PlayerSeenHook func(kuID, name, clusterID string)
 
 type EventHook func(event, title, message, clusterID string)
 
+type ChatHook func(clusterID, shard string, msg ChatMessage)
+
+type CavesActivity struct {
+	Running         bool
+	PlayerCount     int
+	HasPlayerSample bool
+	LastActiveAt    time.Time
+}
+
 type HostMetrics struct {
 	CPUPercent    float64 `json:"cpu_percent"`
 	MemoryUsedMB  float64 `json:"memory_used_mb"`
@@ -91,12 +100,14 @@ type Driver interface {
 	Mode() string
 	SetPlayerSeenHook(hook PlayerSeenHook)
 	SetEventHook(hook EventHook)
+	SetChatHook(hook ChatHook)
 	StartShard(ctx context.Context, clusterID, shard string, opts StartOptions) error
 	StopShard(ctx context.Context, clusterID, shard string) error
 	SendCommand(clusterID, shard, command string) error
 	TriggerProbe(clusterID string) error
 	GetShardStatus(clusterID, shard string) ShardStatus
 	GetWorldInfo(clusterID string) WorldRuntimeInfo
+	GetCavesActivity(clusterID string) CavesActivity
 	ReadRecentLogs(clusterID, shard string, limit int) ([]LogEntry, error)
 	ReadRecentChat(clusterID string, limit int) ([]ChatMessage, error)
 	SubscribeLogs(clusterID, shard string) (<-chan LogEntry, func())

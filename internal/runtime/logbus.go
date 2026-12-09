@@ -10,8 +10,9 @@ import (
 )
 
 const (
-	ProbePrefix   = "__WALRUS_PROBE__:"
-	maxRingBuffer = 600
+	ProbePrefix      = "__WALRUS_PROBE__:"
+	CavesProbePrefix = "__WALRUS_CAVES_PROBE__:"
+	maxRingBuffer    = 600
 )
 
 type shardLogStream struct {
@@ -61,7 +62,7 @@ func (b *LogBus) getOrCreate(clusterID, shard string) *shardLogStream {
 // Publish appends a log line to the shard buffer and broadcasts to live subscribers.
 // Returns false if the line was suppressed (e.g., internal silent probe output).
 func (b *LogBus) Publish(clusterID, shard, level, message string) bool {
-	if strings.Contains(message, ProbePrefix) {
+	if strings.Contains(message, ProbePrefix) || strings.Contains(message, CavesProbePrefix) {
 		return false
 	}
 	if level == "" {
@@ -167,7 +168,7 @@ func ReadTailFromFile(path, shard string, limit int) ([]LogEntry, error) {
 	sc.Buffer(make([]byte, 0, 64*1024), 512*1024)
 	for sc.Scan() {
 		line := sc.Text()
-		if strings.Contains(line, ProbePrefix) {
+		if strings.Contains(line, ProbePrefix) || strings.Contains(line, CavesProbePrefix) {
 			continue
 		}
 		lines = append(lines, line)

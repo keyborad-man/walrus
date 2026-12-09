@@ -38,6 +38,7 @@ export function getClusterHealth(
   masterStatus?: ShardStatus,
   cavesEnabled?: boolean,
   cavesStatus?: ShardStatus,
+  cavesIdleSleep?: boolean,
 ): CompositeClusterHealth {
   const m: ShardState = masterStatus?.state ?? 'stopped'
   if (!cavesEnabled) return m
@@ -45,7 +46,7 @@ export function getClusterHealth(
   if (m === 'crashed' || c === 'crashed') return 'crashed'
   if (m === 'starting' || c === 'starting') return 'starting'
   if (m === 'stopping' || c === 'stopping') return 'stopping'
-  if (m === 'running' && c === 'running') return 'running'
+  if (m === 'running' && (c === 'running' || (cavesIdleSleep && c === 'stopped'))) return 'running'
   if (m === 'running' || c === 'running') return 'degraded'
   return 'stopped'
 }

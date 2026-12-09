@@ -65,3 +65,41 @@ func TestDefaultDSTArchAndOneTimeMigration(t *testing.T) {
 		t.Fatalf("expected manual dst_arch=64 to be preserved after reopen, got %q", st.DSTArch)
 	}
 }
+
+func TestClusterMetaCavesIdleSleepPersistence(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "caves_sleep.db")
+	store, err := Open(dbPath)
+	if err != nil {
+		t.Fatalf("open db: %v", err)
+	}
+	defer store.Close()
+
+	meta := &ClusterMeta{
+		ClusterID:        "c_sleep",
+		DisplayName:      "Sleepy",
+		CavesEnabled:     true,
+		CavesIdleSleep:   true,
+		CavesIdleMinutes: 25,
+		ModSyncEnabled:   true,
+		AutoRestart:      true,
+	}
+	if err := store.UpsertClusterMeta(meta); err != nil {
+		t.Fatalf("upsert cluster meta: %v", err)
+	}
+
+	got, err := store.GetClusterMeta("c_sleep")
+	if err != nil {
+		t.Fatalf("get cluster meta: %v", err)
+	}
+	if !got.CavesIdleSleep || got.CavesIdleMinutes != 25 {
+		t.Fatalf("unexpected caves idle sleep meta: %+v", got)
+	}
+
+	all, err := store.ListClustersMeta()
+	if err != nil {
+		t.Fatalf("list cluster meta: %v", err)
+	}
+	if !all["c_sleep"].CavesIdleSleep || all["c_sleep"].CavesIdleMinutes != 25 {
+		t.Fatalf("unexpected listed caves idle sleep meta: %+v", all["c_sleep"])
+	}
+}

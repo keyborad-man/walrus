@@ -38,6 +38,8 @@ export function ClusterConfigPage() {
   const [masterINI, setMasterINI] = useState<ServerINI | null>(null)
   const [cavesINI, setCavesINI] = useState<ServerINI | null>(null)
   const [cavesEnabled, setCavesEnabled] = useState(true)
+  const [cavesIdleSleep, setCavesIdleSleep] = useState(false)
+  const [cavesIdleMinutes, setCavesIdleMinutes] = useState(15)
   const [autoRestart, setAutoRestart] = useState(true)
   const [modSync, setModSync] = useState(true)
   const [newToken, setNewToken] = useState('')
@@ -60,6 +62,8 @@ export function ClusterConfigPage() {
     setMasterINI(data.cluster.master_server_ini)
     setCavesINI(data.cluster.caves_server_ini ?? null)
     setCavesEnabled(data.cluster.meta.caves_enabled)
+    setCavesIdleSleep(Boolean(data.cluster.meta.caves_idle_sleep))
+    setCavesIdleMinutes(data.cluster.meta.caves_idle_minutes || 15)
     setAutoRestart(data.cluster.meta.auto_restart)
     setModSync(data.cluster.meta.mod_sync_enabled)
     setNewToken('')
@@ -78,13 +82,15 @@ export function ClusterConfigPage() {
     const c = data.cluster
     if (newToken.trim().length > 0 || clearToken) return true
     if (cavesEnabled !== c.meta.caves_enabled) return true
+    if (cavesIdleSleep !== Boolean(c.meta.caves_idle_sleep)) return true
+    if (cavesIdleMinutes !== (c.meta.caves_idle_minutes || 15)) return true
     if (autoRestart !== c.meta.auto_restart) return true
     if (modSync !== c.meta.mod_sync_enabled) return true
     if (JSON.stringify(clusterINI) !== JSON.stringify(c.cluster_ini)) return true
     if (JSON.stringify(masterINI) !== JSON.stringify(c.master_server_ini)) return true
     if (JSON.stringify(cavesINI ?? null) !== JSON.stringify(c.caves_server_ini ?? null)) return true
     return false
-  }, [data, clusterINI, masterINI, cavesINI, cavesEnabled, autoRestart, modSync, newToken, clearToken])
+  }, [data, clusterINI, masterINI, cavesINI, cavesEnabled, cavesIdleSleep, cavesIdleMinutes, autoRestart, modSync, newToken, clearToken])
 
   useRegisterUnsaved('cluster-config', isRoomPortsDirty)
 
@@ -95,6 +101,8 @@ export function ClusterConfigPage() {
         master_server_ini: masterINI ?? undefined,
         caves_server_ini: cavesEnabled && cavesINI ? cavesINI : undefined,
         caves_enabled: cavesEnabled,
+        caves_idle_sleep: cavesEnabled ? cavesIdleSleep : false,
+        caves_idle_minutes: Math.max(5, Math.min(180, Number(cavesIdleMinutes) || 15)),
         auto_restart: autoRestart,
         mod_sync_enabled: modSync,
       }
@@ -397,7 +405,37 @@ export function ClusterConfigPage() {
                       ariaLabel={t('config.modSync')}
                     />
                   </label>
+                  {cavesEnabled && (
+                    <label htmlFor="cfg-sw-caves-sleep" className="flex items-center justify-between gap-3 py-1 cursor-pointer">
+                      <span className="text-sm">{t('config.cavesIdleSleep')}</span>
+                      <Switch
+                        id="cfg-sw-caves-sleep"
+                        disabled={!canOperate}
+                        checked={cavesIdleSleep}
+                        onCheckedChange={setCavesIdleSleep}
+                        ariaLabel={t('config.cavesIdleSleep')}
+                      />
+                    </label>
+                  )}
                 </div>
+                {cavesEnabled && cavesIdleSleep && (
+                  <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-[var(--surface-elevated)]/65 px-3.5 py-2.5 text-xs">
+                    <Label htmlFor="cfg-caves-idle-min" className="text-xs font-semibold whitespace-nowrap">
+                      {t('config.cavesIdleMinutes')}
+                    </Label>
+                    <Input
+                      id="cfg-caves-idle-min"
+                      type="number"
+                      min={5}
+                      max={180}
+                      disabled={!canOperate}
+                      className="h-8 w-24 font-mono tabular-nums"
+                      value={cavesIdleMinutes}
+                      onChange={(e) => setCavesIdleMinutes(Number(e.target.value))}
+                    />
+                    <span className="text-muted-foreground leading-relaxed">{t('config.cavesIdleSleepHint')}</span>
+                  </div>
+                )}
               </div>
 
               {/* Cluster Token Override Section (Flat divider, no nested card) */}

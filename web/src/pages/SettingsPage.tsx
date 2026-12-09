@@ -102,7 +102,7 @@ export function SettingsPage() {
   const runningClusterCount = useMemo(() => {
     const list = clustersData?.clusters ?? []
     return list.filter((c) => {
-      const h = getClusterHealth(c.master_status, c.caves_enabled, c.caves_status)
+      const h = getClusterHealth(c.master_status, c.caves_enabled, c.caves_status, c.caves_idle_sleep)
       return h === 'running' || h === 'starting' || h === 'degraded'
     }).length
   }, [clustersData])

@@ -48,6 +48,16 @@ func main() {
 		return
 	}
 
+	if cfg.HostMemOptHelper {
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		if err := updater.ApplyHostMemOptDirect(ctx); err != nil {
+			slog.Warn("walrus host memopt helper completed with warnings", "err", err)
+			os.Exit(1)
+		}
+		return
+	}
+
 	if err := cfg.EnsureDirs(); err != nil {
 		slog.Error("failed to initialize data directories", "dir", cfg.DataDir, "err", err)
 		os.Exit(1)
@@ -115,6 +125,7 @@ func main() {
 	if err := cronSvc.Start(); err != nil {
 		slog.Warn("cron scheduler init warning", "err", err)
 	}
+	clusterSvc.StartBackgroundMonitors()
 
 	// Background initial Klei version check + 6-hour polling loop
 	go func() {
@@ -139,6 +150,15 @@ func main() {
 	}()
 
 	updaterSvc := updater.NewService(cfg.GitHubRepo, cfg.DockerImage, cfg.DockerSock, driver.Mode())
+
+	// Automatically enable host KSM (page deduplication) and zram on Linux startup when available.
+	if cfg.AutoHostMemOpt && driver.Mode() == "linux" {
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+			updaterSvc.EnsureHostMemOpt(ctx)
+		}()
+	}
 
 	// Background initial Walrus panel version check + 6-hour polling loop
 	go func() {
@@ -194,6 +214,7 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
 
+	clusterSvc.StopBackgroundMonitors()
 	cronSvc.Stop()
 	driver.ShutdownAll(ctx)
 	if err := httpSrv.Shutdown(ctx); err != nil {

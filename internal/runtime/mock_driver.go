@@ -64,18 +64,21 @@ type MockDriver struct {
 	mu         sync.RWMutex
 	shards     map[string]*mockShard
 	worlds     map[string]*mockWorld
+	cavesAct   map[string]CavesActivity
 	playerHook PlayerSeenHook
 	eventHook  EventHook
+	chatHook   ChatHook
 	pidSeq     atomic.Int32
 }
 
 func NewMockDriver(dataDir string, fs *dst.FS) *MockDriver {
 	d := &MockDriver{
-		dataDir: dataDir,
-		fs:      fs,
-		logs:    NewLogBus(),
-		shards:  make(map[string]*mockShard),
-		worlds:  make(map[string]*mockWorld),
+		dataDir:  dataDir,
+		fs:       fs,
+		logs:     NewLogBus(),
+		shards:   make(map[string]*mockShard),
+		worlds:   make(map[string]*mockWorld),
+		cavesAct: make(map[string]CavesActivity),
 	}
 	d.pidSeq.Store(41000)
 	return d
@@ -92,6 +95,34 @@ func (d *MockDriver) SetPlayerSeenHook(hook PlayerSeenHook) {
 func (d *MockDriver) SetEventHook(hook EventHook) {
 	d.mu.Lock()
 	d.eventHook = hook
+	d.mu.Unlock()
+}
+
+func (d *MockDriver) SetChatHook(hook ChatHook) {
+	d.mu.Lock()
+	d.chatHook = hook
+	d.mu.Unlock()
+}
+
+// EmitMockChat dispatches a synthetic chat message through the registered ChatHook (for tests/dev).
+func (d *MockDriver) EmitMockChat(clusterID, shard string, msg ChatMessage) {
+	d.mu.RLock()
+	hook := d.chatHook
+	d.mu.RUnlock()
+	if hook != nil {
+		hook(clusterID, strings.ToLower(shard), msg)
+	}
+}
+
+// SetMockCavesActivity overrides simulated Caves player count and last-active timestamp (for tests).
+func (d *MockDriver) SetMockCavesActivity(clusterID string, count int, lastActiveAt time.Time) {
+	d.mu.Lock()
+	d.cavesAct[clusterID] = CavesActivity{
+		Running:         true,
+		PlayerCount:     count,
+		HasPlayerSample: true,
+		LastActiveAt:    lastActiveAt,
+	}
 	d.mu.Unlock()
 }
 
@@ -250,6 +281,14 @@ func (d *MockDriver) runMockLoop(ctx context.Context, ms *mockShard, w *mockWorl
 	d.mu.Lock()
 	if ms.state == StateStarting {
 		ms.state = StateRunning
+		if ms.shard == "caves" {
+			d.cavesAct[ms.clusterID] = CavesActivity{
+				Running:         true,
+				PlayerCount:     0,
+				HasPlayerSample: true,
+				LastActiveAt:    time.Now().UTC(),
+			}
+		}
 	}
 	d.mu.Unlock()
 
@@ -525,6 +564,21 @@ func (d *MockDriver) GetWorldInfo(clusterID string) WorldRuntimeInfo {
 		Phase:                 mockPhases[w.phaseIdx],
 		OnlinePlayers:         players,
 	}
+}
+
+func (d *MockDriver) GetCavesActivity(clusterID string) CavesActivity {
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	ms := d.shards[d.key(clusterID, "caves")]
+	if ms == nil || ms.state != StateRunning {
+		return CavesActivity{}
+	}
+	act := d.cavesAct[clusterID]
+	act.Running = true
+	if act.LastActiveAt.IsZero() {
+		act.LastActiveAt = ms.startedAt
+	}
+	return act
 }
 
 func (d *MockDriver) ReadRecentLogs(clusterID, shard string, limit int) ([]LogEntry, error) {

@@ -296,6 +296,22 @@ func (c *DockerClient) RemoveContainer(ctx context.Context, id string, force boo
 	return err
 }
 
+func (c *DockerClient) WaitContainer(ctx context.Context, id string) (int, error) {
+	var res struct {
+		StatusCode int `json:"StatusCode"`
+		Error      *struct {
+			Message string `json:"Message"`
+		} `json:"Error"`
+	}
+	if _, err := c.doJSON(ctx, http.MethodPost, "/containers/"+url.PathEscape(id)+"/wait", nil, &res); err != nil {
+		return -1, err
+	}
+	if res.Error != nil && res.Error.Message != "" {
+		return res.StatusCode, errors.New(res.Error.Message)
+	}
+	return res.StatusCode, nil
+}
+
 // SplitImageRef splits an image reference like "ghcr.io/owner/repo:v1.0.0" into repository and tag.
 // If no tag is present, tag defaults to "latest".
 func SplitImageRef(ref string) (repo, tag string) {

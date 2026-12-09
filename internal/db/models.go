@@ -45,14 +45,16 @@ type UserClusterPermission struct {
 }
 
 type ClusterMeta struct {
-	ClusterID      string    `json:"cluster_id"`
-	DisplayName    string    `json:"display_name"`
-	Description    string    `json:"description"`
-	CavesEnabled   bool      `json:"caves_enabled"`
-	ModSyncEnabled bool      `json:"mod_sync_enabled"`
-	AutoRestart    bool      `json:"auto_restart"`
-	CreatedAt      time.Time `json:"created_at"`
-	UpdatedAt      time.Time `json:"updated_at"`
+	ClusterID        string    `json:"cluster_id"`
+	DisplayName      string    `json:"display_name"`
+	Description      string    `json:"description"`
+	CavesEnabled     bool      `json:"caves_enabled"`
+	CavesIdleSleep   bool      `json:"caves_idle_sleep"`
+	CavesIdleMinutes int       `json:"caves_idle_minutes"`
+	ModSyncEnabled   bool      `json:"mod_sync_enabled"`
+	AutoRestart      bool      `json:"auto_restart"`
+	CreatedAt        time.Time `json:"created_at"`
+	UpdatedAt        time.Time `json:"updated_at"`
 }
 
 type BackupRecord struct {

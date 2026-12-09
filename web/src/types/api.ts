@@ -59,6 +59,8 @@ export interface ClusterSummary {
   game_mode: string
   max_players: number
   caves_enabled: boolean
+  caves_idle_sleep?: boolean
+  caves_idle_minutes?: number
   auto_restart: boolean
   master_port: number
   caves_port?: number
@@ -108,6 +110,8 @@ export interface ClusterMeta {
   display_name: string
   description: string
   caves_enabled: boolean
+  caves_idle_sleep: boolean
+  caves_idle_minutes: number
   mod_sync_enabled: boolean
   auto_restart: boolean
   created_at: string

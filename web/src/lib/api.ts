@@ -201,6 +201,8 @@ export const api = {
       master_server_ini?: ServerINI
       caves_server_ini?: ServerINI
       caves_enabled?: boolean
+      caves_idle_sleep?: boolean
+      caves_idle_minutes?: number
       auto_restart?: boolean
       mod_sync_enabled?: boolean
       cluster_token?: string

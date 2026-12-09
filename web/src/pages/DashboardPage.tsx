@@ -60,7 +60,7 @@ const isClusterActive = (c: ClusterSummary) =>
 const clusterName = (c: ClusterSummary) => c.cluster_name || c.cluster_id
 
 const isCrashed = (c: ClusterSummary) =>
-  getClusterHealth(c.master_status, c.caves_enabled, c.caves_status) === 'crashed'
+  getClusterHealth(c.master_status, c.caves_enabled, c.caves_status, c.caves_idle_sleep) === 'crashed'
 
 const crashErrors = (c: ClusterSummary) =>
   [c.master_status, c.caves_enabled ? c.caves_status : undefined]
@@ -296,6 +296,25 @@ export function DashboardPage() {
     onSettled: () => setBusyClusterId(null),
   })
 
+  const wakeCavesMut = useMutation({
+    mutationFn: (id: string) => {
+      setBusyClusterId(id)
+      return api.startCluster(id, 'caves')
+    },
+    onSuccess: (_, id) => {
+      const target = clusters.find((c) => c.cluster_id === id)
+      toast.success(t('dashboard.toastWakingCaves', { name: target ? clusterName(target) : id }))
+      afterClusterChange()
+    },
+    onError: (err: Error, id) => {
+      const target = clusters.find((c) => c.cluster_id === id)
+      toast.error(t('dashboard.toastStartFailed', { name: target ? clusterName(target) : id }), {
+        description: err.message,
+      })
+    },
+    onSettled: () => setBusyClusterId(null),
+  })
+
   const startCrashedShards = async (c: ClusterSummary) => {
     const shards = (['master', 'caves'] as const).filter((sh) =>
       sh === 'master' ? c.master_status.state === 'crashed' : c.caves_enabled && c.caves_status?.state === 'crashed',
@@ -387,7 +406,7 @@ export function DashboardPage() {
   useEffect(() => {
     const messages: string[] = []
     for (const c of clusters) {
-      const h = getClusterHealth(c.master_status, c.caves_enabled, c.caves_status)
+      const h = getClusterHealth(c.master_status, c.caves_enabled, c.caves_status, c.caves_idle_sleep)
       const before = prevHealth.current[c.cluster_id]
       if (before && before !== h) {
         if (h === 'crashed') messages.push(t('dashboard.liveCrashed', { name: clusterName(c) }))
@@ -626,6 +645,7 @@ export function DashboardPage() {
                     startBlockReason={startBlockReason(c)}
                     onStop={() => requestClusterAction('stop', c)}
                     onRestart={() => requestClusterAction('restart', c)}
+                    onWakeCaves={() => wakeCavesMut.mutate(c.cluster_id)}
                     onRecover={() =>
                       isClusterActive(c) ? void startCrashedShards(c) : startMut.mutate(c.cluster_id)
                     }
@@ -976,6 +996,7 @@ function WorldShelfCard({
   startBlockReason,
   onStop,
   onRestart,
+  onWakeCaves,
   onRecover,
 }: {
   rank: number
@@ -990,6 +1011,7 @@ function WorldShelfCard({
   startBlockReason: string | null
   onStop: () => void
   onRestart: () => void
+  onWakeCaves: () => void
   onRecover: () => void
 }) {
   const { t, i18n } = useTranslation()
@@ -997,7 +1019,7 @@ function WorldShelfCard({
   const [pwdVisible, setPwdVisible] = useState(false)
 
   const name = clusterName(c)
-  const health = getClusterHealth(c.master_status, c.caves_enabled, c.caves_status)
+  const health = getClusterHealth(c.master_status, c.caves_enabled, c.caves_status, c.caves_idle_sleep)
   const crashed = health === 'crashed'
   const running = c.master_status.state === 'running'
   const canOperate = c.effective_role === 'admin' || c.effective_role === 'operator'
@@ -1228,7 +1250,16 @@ function WorldShelfCard({
       <div className="grid grid-cols-2 gap-2">
         <ShardPill label={t('common.masterShort')} status={c.master_status} />
         {c.caves_enabled && c.caves_status ? (
-          <ShardPill label={t('common.cavesShort')} status={c.caves_status} />
+          <ShardPill
+            label={t('common.cavesShort')}
+            status={c.caves_status}
+            sleeping={Boolean(c.caves_idle_sleep && c.master_status.state === 'running' && c.caves_status.state === 'stopped')}
+            onWake={
+              canOperate && !busy && c.caves_idle_sleep && c.master_status.state === 'running' && c.caves_status.state === 'stopped'
+                ? onWakeCaves
+                : undefined
+            }
+          />
         ) : (
           <div className="flex items-center justify-center gap-1.5 rounded-full border border-border/70 bg-card/75 px-2.5 py-1.5 text-[11.5px] font-semibold text-muted-foreground truncate">
             <span>{t('common.cavesShort')}</span>
@@ -1370,11 +1401,35 @@ function WorldShelfCard({
   )
 }
 
-function ShardPill({ label, status }: { label: string; status: ShardStatus }) {
+function ShardPill({
+  label,
+  status,
+  sleeping,
+  onWake,
+}: {
+  label: string
+  status: ShardStatus
+  sleeping?: boolean
+  onWake?: () => void
+}) {
   const { t } = useTranslation()
   const running = status.state === 'running'
   const crashed = status.state === 'crashed'
   const transitioning = status.state === 'starting' || status.state === 'stopping'
+
+  if (sleeping && onWake) {
+    return (
+      <button
+        type="button"
+        onClick={onWake}
+        title={t('dashboard.wakeCavesHint')}
+        className="flex items-center justify-center gap-1.5 rounded-full border border-[var(--shelf-sky-border)] bg-[var(--shelf-sky)]/85 px-2.5 py-1.5 text-[11.5px] font-semibold text-[var(--shelf-sky-ink)] hover:border-[var(--ink-border)] transition-colors cursor-pointer pressable truncate"
+      >
+        <span className="truncate">{label}</span>
+        <span className="font-mono text-[11px] shrink-0">{t('dashboard.cavesSleepingWake')}</span>
+      </button>
+    )
+  }
 
   return (
     <div
@@ -1386,7 +1441,9 @@ function ShardPill({ label, status }: { label: string; status: ShardStatus }) {
             ? 'border-[var(--shelf-blush-border)] bg-[var(--shelf-blush)] text-[var(--shelf-blush-ink)]'
             : transitioning
               ? 'border-[var(--shelf-butter-border)] bg-[var(--shelf-butter)] text-[var(--shelf-butter-ink)]'
-              : 'border-border bg-card/75 text-muted-foreground',
+              : sleeping
+                ? 'border-[var(--shelf-sky-border)] bg-[var(--shelf-sky)]/80 text-[var(--shelf-sky-ink)]'
+                : 'border-border bg-card/75 text-muted-foreground',
       )}
     >
       <span className="truncate">{label}</span>
@@ -1399,7 +1456,9 @@ function ShardPill({ label, status }: { label: string; status: ShardStatus }) {
             ? t('common.crashed')
             : transitioning
               ? t(`common.${status.state}`)
-              : t('common.stopped')}
+              : sleeping
+                ? t('dashboard.cavesSleeping')
+                : t('common.stopped')}
       </span>
     </div>
   )
@@ -1420,7 +1479,7 @@ function DormantWorldRow({
 }) {
   const { t } = useTranslation()
   const name = clusterName(c)
-  const health = getClusterHealth(c.master_status, c.caves_enabled, c.caves_status)
+  const health = getClusterHealth(c.master_status, c.caves_enabled, c.caves_status, c.caves_idle_sleep)
   const canOperate = c.effective_role === 'admin' || c.effective_role === 'operator'
   const base = `/clusters/${encodeURIComponent(c.cluster_id)}`
   const forWorld = (action: string) => t('dashboard.ariaFor', { action, name })

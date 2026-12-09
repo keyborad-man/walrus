@@ -190,6 +190,12 @@ func (s *Store) migrate() error {
 	if err := s.ensureColumnExists("mod_cache", "installed_time_updated", "INTEGER NOT NULL DEFAULT 0"); err != nil {
 		return fmt.Errorf("migrate mod_cache.installed_time_updated: %w", err)
 	}
+	if err := s.ensureColumnExists("clusters_meta", "caves_idle_sleep", "INTEGER NOT NULL DEFAULT 0"); err != nil {
+		return fmt.Errorf("migrate clusters_meta.caves_idle_sleep: %w", err)
+	}
+	if err := s.ensureColumnExists("clusters_meta", "caves_idle_minutes", "INTEGER NOT NULL DEFAULT 15"); err != nil {
+		return fmt.Errorf("migrate clusters_meta.caves_idle_minutes: %w", err)
+	}
 
 	// Ensure default system settings exist.
 	defaults := map[string]string{
@@ -610,29 +616,34 @@ func (s *Store) UpsertClusterMeta(m *ClusterMeta) error {
 	if m.CreatedAt.IsZero() {
 		m.CreatedAt = now
 	}
+	if m.CavesIdleMinutes <= 0 {
+		m.CavesIdleMinutes = 15
+	}
 	m.UpdatedAt = now
 	_, err := s.db.Exec(
-		`INSERT INTO clusters_meta(cluster_id, display_name, description, caves_enabled, mod_sync_enabled, auto_restart, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+		`INSERT INTO clusters_meta(cluster_id, display_name, description, caves_enabled, caves_idle_sleep, caves_idle_minutes, mod_sync_enabled, auto_restart, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		 ON CONFLICT(cluster_id) DO UPDATE SET
 		   display_name = excluded.display_name,
 		   description = excluded.description,
 		   caves_enabled = excluded.caves_enabled,
+		   caves_idle_sleep = excluded.caves_idle_sleep,
+		   caves_idle_minutes = excluded.caves_idle_minutes,
 		   mod_sync_enabled = excluded.mod_sync_enabled,
 		   auto_restart = excluded.auto_restart,
 		   updated_at = excluded.updated_at`,
-		m.ClusterID, m.DisplayName, m.Description, boolInt(m.CavesEnabled), boolInt(m.ModSyncEnabled), boolInt(m.AutoRestart), m.CreatedAt, m.UpdatedAt,
+		m.ClusterID, m.DisplayName, m.Description, boolInt(m.CavesEnabled), boolInt(m.CavesIdleSleep), m.CavesIdleMinutes, boolInt(m.ModSyncEnabled), boolInt(m.AutoRestart), m.CreatedAt, m.UpdatedAt,
 	)
 	return err
 }
 
 func (s *Store) GetClusterMeta(clusterID string) (*ClusterMeta, error) {
 	m := &ClusterMeta{}
-	var caves, modSync, autoRestart int
+	var caves, cavesIdleSleep, modSync, autoRestart int
 	err := s.db.QueryRow(
-		`SELECT cluster_id, display_name, description, caves_enabled, mod_sync_enabled, auto_restart, created_at, updated_at FROM clusters_meta WHERE cluster_id = ?`,
+		`SELECT cluster_id, display_name, description, caves_enabled, caves_idle_sleep, caves_idle_minutes, mod_sync_enabled, auto_restart, created_at, updated_at FROM clusters_meta WHERE cluster_id = ?`,
 		clusterID,
-	).Scan(&m.ClusterID, &m.DisplayName, &m.Description, &caves, &modSync, &autoRestart, &m.CreatedAt, &m.UpdatedAt)
+	).Scan(&m.ClusterID, &m.DisplayName, &m.Description, &caves, &cavesIdleSleep, &m.CavesIdleMinutes, &modSync, &autoRestart, &m.CreatedAt, &m.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -640,13 +651,17 @@ func (s *Store) GetClusterMeta(clusterID string) (*ClusterMeta, error) {
 		return nil, err
 	}
 	m.CavesEnabled = caves != 0
+	m.CavesIdleSleep = cavesIdleSleep != 0
+	if m.CavesIdleMinutes <= 0 {
+		m.CavesIdleMinutes = 15
+	}
 	m.ModSyncEnabled = modSync != 0
 	m.AutoRestart = autoRestart != 0
 	return m, nil
 }
 
 func (s *Store) ListClustersMeta() (map[string]ClusterMeta, error) {
-	rows, err := s.db.Query(`SELECT cluster_id, display_name, description, caves_enabled, mod_sync_enabled, auto_restart, created_at, updated_at FROM clusters_meta`)
+	rows, err := s.db.Query(`SELECT cluster_id, display_name, description, caves_enabled, caves_idle_sleep, caves_idle_minutes, mod_sync_enabled, auto_restart, created_at, updated_at FROM clusters_meta`)
 	if err != nil {
 		return nil, err
 	}
@@ -655,11 +670,15 @@ func (s *Store) ListClustersMeta() (map[string]ClusterMeta, error) {
 	res := make(map[string]ClusterMeta)
 	for rows.Next() {
 		var m ClusterMeta
-		var caves, modSync, autoRestart int
-		if err := rows.Scan(&m.ClusterID, &m.DisplayName, &m.Description, &caves, &modSync, &autoRestart, &m.CreatedAt, &m.UpdatedAt); err != nil {
+		var caves, cavesIdleSleep, modSync, autoRestart int
+		if err := rows.Scan(&m.ClusterID, &m.DisplayName, &m.Description, &caves, &cavesIdleSleep, &m.CavesIdleMinutes, &modSync, &autoRestart, &m.CreatedAt, &m.UpdatedAt); err != nil {
 			return nil, err
 		}
 		m.CavesEnabled = caves != 0
+		m.CavesIdleSleep = cavesIdleSleep != 0
+		if m.CavesIdleMinutes <= 0 {
+			m.CavesIdleMinutes = 15
+		}
 		m.ModSyncEnabled = modSync != 0
 		m.AutoRestart = autoRestart != 0
 		res[m.ClusterID] = m

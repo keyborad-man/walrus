@@ -225,7 +225,7 @@ export function AppShell() {
   const panelUpdateAvailable = versionData?.info?.update_available ?? false
   const activeCluster = clusters.find((c) => c.cluster_id === activeClusterId)
   const anyCrashed = clusters.some(
-    (c) => getClusterHealth(c.master_status, c.caves_enabled, c.caves_status) === 'crashed',
+    (c) => getClusterHealth(c.master_status, c.caves_enabled, c.caves_status, c.caves_idle_sleep) === 'crashed',
   )
 
   const currentSubPage = (() => {
@@ -407,7 +407,7 @@ export function AppShell() {
           ) : (
             <div className="space-y-1">
               {clusters.map((c) => {
-                const health = getClusterHealth(c.master_status, c.caves_enabled, c.caves_status)
+                const health = getClusterHealth(c.master_status, c.caves_enabled, c.caves_status, c.caves_idle_sleep)
                 const isSelected = activeClusterId === c.cluster_id
                 const isExpanded = expandedClusterId === c.cluster_id
                 const players = c.world_info?.online_players?.length ?? 0
@@ -771,7 +771,7 @@ export function AppShell() {
               <p className="px-2 py-4 text-center text-xs text-muted-foreground">{t('common.noData')}</p>
             ) : (
               clusters.map((c) => {
-                const health = getClusterHealth(c.master_status, c.caves_enabled, c.caves_status)
+                const health = getClusterHealth(c.master_status, c.caves_enabled, c.caves_status, c.caves_idle_sleep)
                 const players = c.world_info?.online_players?.length ?? 0
                 const base = `/clusters/${encodeURIComponent(c.cluster_id)}`
                 const isSelected = activeClusterId === c.cluster_id
@@ -970,6 +970,7 @@ export function AppShell() {
                     activeCluster.master_status,
                     activeCluster.caves_enabled,
                     activeCluster.caves_status,
+                    activeCluster.caves_idle_sleep,
                   )}
                 />
               </div>
@@ -1044,7 +1045,7 @@ export function AppShell() {
                           className="absolute left-0 top-[calc(100%+6px)] z-50 w-60 rounded-2xl border-[1.5px] border-[var(--border-strong)] bg-popover p-1.5 ring-2 ring-[var(--sticker-keyline)] shadow-[0_14px_34px_-12px_rgba(42,47,90,0.28)] space-y-0.5"
                         >
                           {clusters.map((c) => {
-                            const h = getClusterHealth(c.master_status, c.caves_enabled, c.caves_status)
+                            const h = getClusterHealth(c.master_status, c.caves_enabled, c.caves_status, c.caves_idle_sleep)
                             const selected = c.cluster_id === activeCluster.cluster_id
                             const players = c.world_info?.online_players?.length ?? 0
                             return (
@@ -1096,6 +1097,7 @@ export function AppShell() {
                       activeCluster.master_status,
                       activeCluster.caves_enabled,
                       activeCluster.caves_status,
+                      activeCluster.caves_idle_sleep,
                     )}
                   />
                   <button

@@ -5,12 +5,35 @@ import (
 	"encoding/json"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
 // SilentProbeLua is a side-effect-free single-line Lua command executed on Master
 // to emit structured JSON state prefixed with ProbePrefix (automatically filtered from console UI).
 const SilentProbeLua = `local s=TheWorld and TheWorld.state; local ps={}; for _,p in ipairs(AllPlayers or {}) do table.insert(ps,string.format('{"ku_id":%q,"name":%q,"prefab":%q,"age":%d}',tostring(p.userid or ""),tostring(p.name or ""),tostring(p.prefab or ""),math.floor((p.components and p.components.age and p.components.age:GetDisplayAgeInDays()) or 0))) end; print("__WALRUS_PROBE__:"..string.format('{"day":%d,"season":%q,"remaining_days_in_season":%d,"phase":%q,"online_players":[%s]}',s and ((s.cycles or 0)+1) or 0,s and tostring(s.season or "unknown") or "unknown",s and math.floor(s.remainingdaysinseason or 0) or 0,s and tostring(s.phase or "unknown") or "unknown",table.concat(ps,",")))`
+
+// SilentCavesProbeLua is a minimal side-effect-free probe executed on Caves to count
+// players currently inside the Caves shard for idle auto-sleep monitoring.
+const SilentCavesProbeLua = `print("__WALRUS_CAVES_PROBE__:"..tostring(#(AllPlayers or {})))`
+
+// ParseCavesProbeLine parses a line emitted by SilentCavesProbeLua and returns the
+// number of players currently inside the Caves shard.
+func ParseCavesProbeLine(line string) (int, bool) {
+	body := strings.TrimSpace(line)
+	if m := tsPrefixRe.FindStringSubmatch(body); len(m) == 3 {
+		body = strings.TrimSpace(m[2])
+	}
+	if !strings.HasPrefix(body, CavesProbePrefix) {
+		return 0, false
+	}
+	raw := strings.TrimSpace(body[len(CavesProbePrefix):])
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 0 {
+		return 0, false
+	}
+	return n, true
+}
 
 // ParseProbeLine parses a line that starts with ProbePrefix (after the optional
 // "[hh:mm:ss]: " log timestamp) into WorldRuntimeInfo. The prefix must lead the

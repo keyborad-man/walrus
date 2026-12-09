@@ -185,7 +185,7 @@ export function CommandPalette({
     // 2. Clusters switch
     const clusterGroup = t('command.groupClusters')
     for (const c of clusters) {
-      const health = getClusterHealth(c.master_status, c.caves_enabled, c.caves_status)
+      const health = getClusterHealth(c.master_status, c.caves_enabled, c.caves_status, c.caves_idle_sleep)
       const players = c.world_info?.online_players?.length ?? 0
       const targetSub = activeClusterId ? currentSubPage : 'overview'
       const dotCls =
