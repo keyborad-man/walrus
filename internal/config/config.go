@@ -10,40 +10,37 @@ import (
 
 // Config holds the runtime configuration for Walrus.
 type Config struct {
-	Addr             string // HTTP listen address, e.g. ":8080"
-	DataDir          string // Unified persistent data root, e.g. "/data" or "./data"
-	RuntimeMode      string // "auto", "linux", or "mock"
-	JWTSecret        string // Optional override for JWT signing secret
-	SteamAPIKey      string // Optional default Steam Web API Key (overridden by System Settings)
-	ProxyURL         string // Optional default outbound proxy URL for Mod/Steam (overridden by System Settings)
-	DevMode          bool   // Enables verbose logs and CORS for Vite dev server
-	StaticDir        string // Optional external static dir override (empty => embedded)
-	CookieSecure     bool   // Set Secure flag on auth cookies (enable behind HTTPS)
-	DockerSock       string // Path to Docker Unix socket for self-upgrade (default: /var/run/docker.sock)
-	GitHubRepo       string // Optional GitHub repo override for version check (owner/repo)
-	DockerImage      string // Optional Docker image repo override (e.g. ghcr.io/owner/repo)
-	ShowVersion      bool   // Print version info and exit
-	UpgradeHelper    bool   // Internal mode: run as temporary Docker self-upgrade helper
-	HostMemOptHelper bool   // Internal mode: enable host KSM & zram inside temporary helper container
-	AutoHostMemOpt   bool   // Automatically enable host KSM & zram on Linux startup (env: WALRUS_AUTO_HOST_MEMOPT)
+	Addr          string // HTTP listen address, e.g. ":8080"
+	DataDir       string // Unified persistent data root, e.g. "/data" or "./data"
+	RuntimeMode   string // "auto", "linux", or "mock"
+	JWTSecret     string // Optional override for JWT signing secret
+	SteamAPIKey   string // Optional default Steam Web API Key (overridden by System Settings)
+	ProxyURL      string // Optional default outbound proxy URL for Mod/Steam (overridden by System Settings)
+	DevMode       bool   // Enables verbose logs and CORS for Vite dev server
+	StaticDir     string // Optional external static dir override (empty => embedded)
+	CookieSecure  bool   // Set Secure flag on auth cookies (enable behind HTTPS)
+	DockerSock    string // Path to Docker Unix socket for self-upgrade (default: /var/run/docker.sock)
+	GitHubRepo    string // Optional GitHub repo override for version check (owner/repo)
+	DockerImage   string // Optional Docker image repo override (e.g. ghcr.io/owner/repo)
+	ShowVersion   bool   // Print version info and exit
+	UpgradeHelper bool   // Internal mode: run as temporary Docker self-upgrade helper
 }
 
 // Load parses configuration from environment variables and CLI flags.
 func Load() *Config {
 	cfg := &Config{
-		Addr:           envOr("WALRUS_ADDR", ":8080"),
-		DataDir:        envOr("WALRUS_DATA_DIR", "./data"),
-		RuntimeMode:    strings.ToLower(envOr("WALRUS_RUNTIME", "auto")),
-		JWTSecret:      os.Getenv("WALRUS_JWT_SECRET"),
-		SteamAPIKey:    envOr("WALRUS_STEAM_API_KEY", ""),
-		ProxyURL:       strings.TrimSpace(os.Getenv("WALRUS_PROXY_URL")),
-		DevMode:        envBool("WALRUS_DEV", false),
-		StaticDir:      os.Getenv("WALRUS_STATIC_DIR"),
-		CookieSecure:   envBool("WALRUS_COOKIE_SECURE", false),
-		DockerSock:     envOr("WALRUS_DOCKER_SOCK", "/var/run/docker.sock"),
-		GitHubRepo:     os.Getenv("WALRUS_GITHUB_REPO"),
-		DockerImage:    os.Getenv("WALRUS_DOCKER_IMAGE"),
-		AutoHostMemOpt: envBool("WALRUS_AUTO_HOST_MEMOPT", true),
+		Addr:         envOr("WALRUS_ADDR", ":8080"),
+		DataDir:      envOr("WALRUS_DATA_DIR", "./data"),
+		RuntimeMode:  strings.ToLower(envOr("WALRUS_RUNTIME", "auto")),
+		JWTSecret:    os.Getenv("WALRUS_JWT_SECRET"),
+		SteamAPIKey:  envOr("WALRUS_STEAM_API_KEY", ""),
+		ProxyURL:     strings.TrimSpace(os.Getenv("WALRUS_PROXY_URL")),
+		DevMode:      envBool("WALRUS_DEV", false),
+		StaticDir:    os.Getenv("WALRUS_STATIC_DIR"),
+		CookieSecure: envBool("WALRUS_COOKIE_SECURE", false),
+		DockerSock:   envOr("WALRUS_DOCKER_SOCK", "/var/run/docker.sock"),
+		GitHubRepo:   os.Getenv("WALRUS_GITHUB_REPO"),
+		DockerImage:  os.Getenv("WALRUS_DOCKER_IMAGE"),
 	}
 
 	flag.StringVar(&cfg.Addr, "addr", cfg.Addr, "HTTP listen address (env: WALRUS_ADDR)")
@@ -57,7 +54,6 @@ func Load() *Config {
 	flag.StringVar(&cfg.DockerSock, "docker-sock", cfg.DockerSock, "Docker Unix socket path for one-click upgrade (env: WALRUS_DOCKER_SOCK)")
 	flag.BoolVar(&cfg.ShowVersion, "version", false, "Print version information and exit")
 	flag.BoolVar(&cfg.UpgradeHelper, "self-upgrade-helper", false, "Internal: execute container replacement helper")
-	flag.BoolVar(&cfg.HostMemOptHelper, "host-memopt-helper", false, "Internal: apply host KSM & zram memory optimization")
 	flag.Parse()
 
 	absData, err := filepath.Abs(cfg.DataDir)

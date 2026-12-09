@@ -45,7 +45,6 @@ type managedProc struct {
 type LinuxDriver struct {
 	dataDir      string
 	dstServerDir string
-	memOptLibDir string
 	fs           *dst.FS
 	logs         *LogBus
 
@@ -227,8 +226,6 @@ func (d *LinuxDriver) prepareAndSpawn(prepCtx context.Context, prepCancel contex
 
 	cmd := exec.Command(binPath, d.buildShardArgs(mp.clusterID, shardTitle)...)
 	cmd.Dir = binDir
-	var memSummary string
-	cmd.Env, memSummary = buildShardMemoryEnv(os.Environ(), binPath, d.memOptLibDir)
 
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
@@ -278,7 +275,7 @@ func (d *LinuxDriver) prepareAndSpawn(prepCtx context.Context, prepCancel contex
 	pid := mp.pid
 	d.mu.Unlock()
 
-	d.logs.Publish(mp.clusterID, mp.shard, "system", fmt.Sprintf("[walrus] Launched %s shard (PID %d, %s)", shardTitle, pid, memSummary))
+	d.logs.Publish(mp.clusterID, mp.shard, "system", fmt.Sprintf("[walrus] Launched %s shard (PID %d)", shardTitle, pid))
 
 	go d.streamOutput(mp, stdout, false)
 	go d.streamOutput(mp, stderr, true)
@@ -317,8 +314,6 @@ func (d *LinuxDriver) spawn(clusterID, shard string, opts StartOptions, restartC
 
 	cmd := exec.Command(binPath, d.buildShardArgs(clusterID, shardTitle)...)
 	cmd.Dir = binDir
-	var memSummary string
-	cmd.Env, memSummary = buildShardMemoryEnv(os.Environ(), binPath, d.memOptLibDir)
 
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
@@ -356,7 +351,7 @@ func (d *LinuxDriver) spawn(clusterID, shard string, opts StartOptions, restartC
 	d.procs[d.key(clusterID, shard)] = mp
 	d.mu.Unlock()
 
-	d.logs.Publish(clusterID, shard, "system", fmt.Sprintf("[walrus] Launched %s shard (PID %d, %s)", shardTitle, mp.pid, memSummary))
+	d.logs.Publish(clusterID, shard, "system", fmt.Sprintf("[walrus] Launched %s shard (PID %d)", shardTitle, mp.pid))
 
 	go d.streamOutput(mp, stdout, false)
 	go d.streamOutput(mp, stderr, true)
@@ -791,9 +786,7 @@ func (d *LinuxDriver) GetShardStatus(clusterID, shard string) ShardStatus {
 			if cpuPct, err := p.CPUPercent(); err == nil {
 				st.CPUPercent = round1(cpuPct)
 			}
-			if pssMB, ok := readProcessPSSMB(pid); ok {
-				st.MemoryMB = pssMB
-			} else if memInfo, err := p.MemoryInfo(); err == nil && memInfo != nil {
+			if memInfo, err := p.MemoryInfo(); err == nil && memInfo != nil {
 				st.MemoryMB = round1(float64(memInfo.RSS) / (1024 * 1024))
 			}
 		}
