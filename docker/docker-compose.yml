@@ -22,9 +22,8 @@ services:
       # WALRUS_STEAM_API_KEY: ""
       # 可选：默认网络代理（用于创意工坊 Mod 查询/合集解析与 Klei 版本检测，SteamCMD 保持直连；可在「系统设置」随时开关或覆盖）
       # WALRUS_PROXY_URL: "http://127.0.0.1:7890"
-      # 可选：DST 服务端内存优化开关（默认自动为 32/64 位分片注入 jemalloc + KSM 标记，并在启动时自动开启宿主机 KSM/zram；如遇异常可设为 0 关闭）
+      # 可选：DST 服务端内存优化开关（默认自动应用 glibc 低碎片参数 + KSM 标记，并在启动时自动开启宿主机 KSM/zram；如遇异常可设为 0 关闭）
       # WALRUS_DST_MEMOPT: "1"
-      # WALRUS_DST_ALLOCATOR: "jemalloc"
       # WALRUS_AUTO_HOST_MEMOPT: "1"
       TZ: "Asia/Shanghai"
     volumes:

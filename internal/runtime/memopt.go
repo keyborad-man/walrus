@@ -11,12 +11,10 @@ import (
 
 const (
 	// DefaultMemOptLibDir is where the Docker image stages 32-bit and 64-bit
-	// jemalloc and KSM preload shared libraries for DST server shards.
+	// KSM/THP preload shared libraries for DST server shards.
 	DefaultMemOptLibDir = "/usr/local/lib/walrus"
 
-	// DefaultJemallocConf aggressively purges freed dirty pages back to the OS
-	// (eliminating glibc brk() heap retention) while disabling THP so 4KB page
-	// release and KSM merging work cleanly across Master and Caves.
+	// DefaultJemallocConf is used only if an operator explicitly opts into jemalloc.
 	DefaultJemallocConf = "narenas:2,dirty_decay_ms:1000,muzzy_decay_ms:0,thp:never,metadata_thp:disabled"
 )
 
@@ -85,7 +83,10 @@ func buildShardMemoryEnv(baseEnv []string, binPath, libDir string) ([]string, st
 		}
 	}
 
-	allocator := "jemalloc"
+	// Default to glibc with low-fragmentation tuning: Valve's closed-source 32-bit
+	// steamclient.so segfaults inside SteamGameServer_Init when malloc is replaced
+	// via LD_PRELOAD=libjemalloc.so.
+	allocator := "glibc"
 	if v, ok := getEnvSlice(env, "WALRUS_DST_ALLOCATOR"); ok && strings.TrimSpace(v) != "" {
 		allocator = strings.ToLower(strings.TrimSpace(v))
 	}
@@ -98,7 +99,7 @@ func buildShardMemoryEnv(baseEnv []string, binPath, libDir string) ([]string, st
 	usedJemalloc := false
 	usedKSM := false
 
-	if allocator != "glibc" {
+	if allocator == "jemalloc" {
 		jePath := filepath.Join(libDir, "libjemalloc_"+arch+".so")
 		if fileExistsRegular(jePath) {
 			preloads = append(preloads, jePath)
@@ -114,8 +115,9 @@ func buildShardMemoryEnv(baseEnv []string, binPath, libDir string) ([]string, st
 	}
 
 	if !usedJemalloc {
-		// Fallback glibc tuning: cap arena proliferation and keep mmap/trim thresholds low
-		// so startup allocations can return to the OS instead of pinning brk().
+		// Low-fragmentation glibc tuning: cap arena proliferation and pin mmap/trim/top-pad
+		// thresholds to 64 KiB so large startup/save allocations use independent mmap() blocks
+		// and return to the OS immediately on free() instead of pinning brk() [heap].
 		if _, ok := getEnvSlice(env, "MALLOC_ARENA_MAX"); !ok {
 			env = setEnvSlice(env, "MALLOC_ARENA_MAX", "2")
 		}
@@ -124,6 +126,9 @@ func buildShardMemoryEnv(baseEnv []string, binPath, libDir string) ([]string, st
 		}
 		if _, ok := getEnvSlice(env, "MALLOC_TRIM_THRESHOLD_"); !ok {
 			env = setEnvSlice(env, "MALLOC_TRIM_THRESHOLD_", "65536")
+		}
+		if _, ok := getEnvSlice(env, "MALLOC_TOP_PAD_"); !ok {
+			env = setEnvSlice(env, "MALLOC_TOP_PAD_", "65536")
 		}
 	}
 

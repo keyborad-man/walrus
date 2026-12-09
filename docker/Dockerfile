@@ -24,18 +24,11 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath \
     -ldflags="-s -w -X walrus/internal/version.Version=${WALRUS_VERSION} -X walrus/internal/version.Commit=${WALRUS_COMMIT} -X walrus/internal/version.BuildTime=${WALRUS_BUILD_TIME}" \
     -o /out/walrus ./cmd/walrus
 
-# Stage 3: Build 32-bit & 64-bit memory optimization preload libs (jemalloc + KSM opt-in)
+# Stage 3: Build 32-bit & 64-bit KSM/THP preload libs (no malloc replacement to stay 100% compatible with steamclient.so)
 FROM ubuntu:24.04 AS memopt
-ARG JEMALLOC_VERSION=5.3.0
-ARG JEMALLOC_SHA256=2db82d1e7119df3e71b7640219b6dfe84789bc0537983c3b7ac4f7189aecfeaa
-ARG JEMALLOC_URL=https://github.com/jemalloc/jemalloc/releases/download/5.3.0/jemalloc-5.3.0.tar.bz2
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
-      ca-certificates \
-      curl \
-      bzip2 \
-      make \
       gcc \
       gcc-multilib \
       libc6-dev-i386 && \
@@ -43,19 +36,6 @@ RUN apt-get update && \
 WORKDIR /src
 COPY docker/memopt/walrus_memopt.c ./walrus_memopt.c
 RUN mkdir -p /out && \
-    curl -fsSL "${JEMALLOC_URL}" -o jemalloc.tar.bz2 && \
-    echo "${JEMALLOC_SHA256}  jemalloc.tar.bz2" | sha256sum -c - && \
-    tar -xjf jemalloc.tar.bz2 && \
-    cp -a "jemalloc-${JEMALLOC_VERSION}" jemalloc-64 && \
-    cp -a "jemalloc-${JEMALLOC_VERSION}" jemalloc-32 && \
-    cd /src/jemalloc-64 && \
-    ./configure --with-lg-page=12 --disable-initial-exec-tls --disable-cxx --disable-stats --disable-prof --disable-debug && \
-    make -j"$(nproc)" build_lib_shared && \
-    cp lib/libjemalloc.so.2 /out/libjemalloc_64.so && \
-    cd /src/jemalloc-32 && \
-    CC="gcc -m32" CFLAGS="-m32 -O2" LDFLAGS="-m32" ./configure --host=i686-pc-linux-gnu --with-lg-page=12 --with-lg-vaddr=32 --disable-initial-exec-tls --disable-cxx --disable-stats --disable-prof --disable-debug && \
-    make -j"$(nproc)" build_lib_shared && \
-    cp lib/libjemalloc.so.2 /out/libjemalloc_32.so && \
     gcc -O2 -shared -fPIC /src/walrus_memopt.c -o /out/libwalrus_memopt_64.so && \
     gcc -m32 -O2 -shared -fPIC /src/walrus_memopt.c -o /out/libwalrus_memopt_32.so && \
     strip --strip-unneeded /out/*.so
